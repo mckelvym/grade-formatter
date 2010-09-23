@@ -10,13 +10,13 @@ import java.util.regex.Pattern;
  * @author mark
  *
  */
-public class ColumnReorderModel
+public class RawColumnReorderModel
 {
 
 	/**
 	 * 
 	 */
-	public ColumnReorderModel()
+	public RawColumnReorderModel()
 	{
 		// TODO Auto-generated constructor stub
 	}

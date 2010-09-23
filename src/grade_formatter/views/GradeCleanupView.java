@@ -1,7 +1,9 @@
 package grade_formatter.views;
 
-import grade_formatter.models.ColumnReorderModel;
-import grade_formatter.models.GradeLinesModel;
+import grade_formatter.models.Person;
+import grade_formatter.models.PersonContainer;
+import grade_formatter.models.RawColumnReorderModel;
+import grade_formatter.models.RawGradeLinesModel;
 import grade_formatter.util.DefaultedSelectionListener;
 import grade_formatter.util.DialogFactory;
 import grade_formatter.util.Message;
@@ -9,6 +11,9 @@ import grade_formatter.util.Message;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionEvent;
@@ -21,16 +26,47 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.part.ViewPart;
 
+import au.com.bytecode.opencsv.CSVWriter;
+
 public class GradeCleanupView extends ViewPart
 {
 	public static final String	ID	= "grade_formatter.view";
 	private Button				m_ButtonBrowseFile;
+	// private Button m_ButtonBrowseMasterFile;
 	private Button				m_ButtonJustGrades;
-
+	private Button				m_ButtonMatchNames;
 	private Button				m_ButtonReorderColumns;
 	private DialogFactory		m_DialogFactory;
 	private Shell				m_Shell;
 	private Text				m_TextInputFile;
+
+	// private Text m_TextMasterInputFile;
+
+	private String getUsername(final List<String> line,
+			final PersonContainer model)
+	{
+		String username = "";
+		String prevColumn = "";
+
+		for (String col : line)
+		{
+			col = col.split(",")[0];
+			if (model.containsPerson(col))
+			{
+				username = model.getPerson(col).getUsername();
+				break;
+			}
+			if (model.containsPerson(prevColumn, col))
+			{
+				username = model.getPerson(prevColumn, col).getUsername();
+				break;
+			}
+
+			prevColumn = col;
+		}
+		
+		return username;
+	}
 
 	/**
 	 * This is a callback that will allow us to create the viewer and initialize
@@ -45,23 +81,42 @@ public class GradeCleanupView extends ViewPart
 		parent.setLayout(new GridLayout(4, false));
 		parent.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
 		{
-			final Label l = new Label(parent, SWT.NONE);
-			l.setLayoutData(new GridData(SWT.LEFT, SWT.CENTER, false, false));
-			l.setText("File:");
+			{
+				final Label l = new Label(parent, SWT.NONE);
+				l.setLayoutData(new GridData(SWT.LEFT, SWT.CENTER, false, false));
+				l.setText("File:");
 
-			m_TextInputFile = new Text(parent, SWT.BORDER);
-			final GridData gridData = new GridData(SWT.FILL, SWT.CENTER, true,
-					false, 2, 1);
-			m_TextInputFile.setLayoutData(gridData);
+				m_TextInputFile = new Text(parent, SWT.BORDER);
+				final GridData gridData = new GridData(SWT.FILL, SWT.CENTER,
+						true, false, 2, 1);
+				m_TextInputFile.setLayoutData(gridData);
 
-			m_ButtonBrowseFile = new Button(parent, SWT.PUSH);
-			m_ButtonBrowseFile.setLayoutData(new GridData(SWT.FILL, SWT.CENTER,
-					false, false, 1, 1));
-			m_ButtonBrowseFile.setText("Browse");
+				m_ButtonBrowseFile = new Button(parent, SWT.PUSH);
+				m_ButtonBrowseFile.setLayoutData(new GridData(SWT.FILL,
+						SWT.CENTER, false, false, 1, 1));
+				m_ButtonBrowseFile.setText("Browse");
+			}
+
+			// {
+			// final Label l = new Label(parent, SWT.NONE);
+			// l.setLayoutData(new GridData(SWT.LEFT, SWT.CENTER, false,
+			// false));
+			// l.setText("Master List:");
+			//
+			// m_TextMasterInputFile = new Text(parent, SWT.BORDER);
+			// final GridData gridData = new GridData(SWT.FILL, SWT.CENTER,
+			// true, false, 2, 1);
+			// m_TextMasterInputFile.setLayoutData(gridData);
+			//
+			// m_ButtonBrowseMasterFile = new Button(parent, SWT.PUSH);
+			// m_ButtonBrowseMasterFile.setLayoutData(new GridData(SWT.FILL,
+			// SWT.CENTER, false, false, 1, 1));
+			// m_ButtonBrowseMasterFile.setText("Browse");
+			// }
 
 			m_ButtonJustGrades = new Button(parent, SWT.PUSH);
-			m_ButtonJustGrades.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER,
-					false, false, 4, 1));
+			m_ButtonJustGrades.setLayoutData(new GridData(SWT.CENTER,
+					SWT.CENTER, false, false, 4, 1));
 			m_ButtonJustGrades.setText("Save Grade Lines");
 			// m_ButtonJustGrades.setToolTipText("");
 
@@ -71,6 +126,11 @@ public class GradeCleanupView extends ViewPart
 			m_ButtonReorderColumns
 					.setText("Save Grade Lines and Reorder Columns");
 
+			m_ButtonMatchNames = new Button(parent, SWT.PUSH);
+			m_ButtonMatchNames.setLayoutData(new GridData(SWT.CENTER,
+					SWT.CENTER, false, false, 4, 1));
+			m_ButtonMatchNames.setText("Grades and Match Usernames");
+
 			m_ButtonBrowseFile
 					.addSelectionListener(new DefaultedSelectionListener()
 					{
@@ -78,8 +138,8 @@ public class GradeCleanupView extends ViewPart
 						public void widgetSelected(final SelectionEvent e)
 						{
 							final String path = m_DialogFactory.askForFile(
-									SWT.OPEN, getFileExtensions(),
-									getFileDescriptions());
+									SWT.OPEN, getTextFileExtensions(),
+									getTextFileDescriptions());
 
 							if (path != null)
 							{
@@ -88,15 +148,37 @@ public class GradeCleanupView extends ViewPart
 						}
 					});
 
+			// m_ButtonBrowseMasterFile
+			// .addSelectionListener(new DefaultedSelectionListener()
+			// {
+			// @Override
+			// public void widgetSelected(final SelectionEvent e)
+			// {
+			// final String path = m_DialogFactory.askForFile(
+			// SWT.OPEN, getTextFileExtensions(),
+			// getTextFileDescriptions());
+			//
+			// if (path != null)
+			// {
+			// m_TextMasterInputFile.setText(path);
+			// }
+			// }
+			// });
+
 			m_ButtonJustGrades
 					.addSelectionListener(new DefaultedSelectionListener()
 					{
 						@Override
 						public void widgetSelected(final SelectionEvent e)
 						{
+							if (m_TextInputFile.getText().isEmpty())
+							{
+								Message.setError("Input file required.");
+								return;
+							}
 							final String path = m_DialogFactory.askForFile(
-									SWT.SAVE, getFileExtensions(),
-									getFileDescriptions());
+									SWT.SAVE, getTextFileExtensions(),
+									getTextFileDescriptions());
 
 							if (path != null)
 							{
@@ -119,9 +201,14 @@ public class GradeCleanupView extends ViewPart
 						@Override
 						public void widgetSelected(final SelectionEvent e)
 						{
+							if (m_TextInputFile.getText().isEmpty())
+							{
+								Message.setError("Input file required.");
+								return;
+							}
 							final String path = m_DialogFactory.askForFile(
-									SWT.SAVE, getFileExtensions(),
-									getFileDescriptions());
+									SWT.SAVE, getCSVFileExtensions(),
+									getCSVFileDescriptions());
 
 							if (path != null)
 							{
@@ -139,17 +226,118 @@ public class GradeCleanupView extends ViewPart
 
 						}
 					});
+
+			m_ButtonMatchNames
+					.addSelectionListener(new DefaultedSelectionListener()
+					{
+						@Override
+						public void widgetSelected(final SelectionEvent e)
+						{
+							if (m_TextInputFile.getText().isEmpty())
+							{
+								Message.setError("Input file required.");
+								return;
+							}
+							final PersonContainer users = new PersonContainer();
+							final String masterPath = m_DialogFactory
+									.askForFile(SWT.OPEN,
+											getCSVFileExtensions(),
+											getCSVFileDescriptions(),
+											"Open Master Name-Username File");
+
+							if (masterPath != null)
+							{
+								try
+								{
+									users.open(masterPath);
+								}
+								catch (final Exception ex)
+								{
+									Message.setError(ex.getMessage());
+									return;
+								}
+							}
+							else
+							{
+								Message.setError("Master Name-Username File required.");
+								return;
+							}
+
+							final String path = m_DialogFactory.askForFile(
+									SWT.SAVE, getCSVFileExtensions(),
+									getCSVFileDescriptions());
+
+							if (path != null)
+							{
+								try
+								{
+									gradesAndMatch(m_TextInputFile.getText(),
+											path, users);
+								}
+								catch (final Exception ex)
+								{
+									ex.printStackTrace();
+									Message.setError(ex.getMessage());
+								}
+							}
+
+						}
+					});
 		}
 	}
 
-	public String[] getFileDescriptions()
+	public String[] getCSVFileDescriptions()
+	{
+		return new String[] { "CSV File (*.csv)" };
+	}
+
+	public String[] getCSVFileExtensions()
+	{
+		return new String[] { "*.csv" };
+	}
+
+	public String[] getTextFileDescriptions()
 	{
 		return new String[] { "Text File (*.txt)" };
 	}
 
-	public String[] getFileExtensions()
+	public String[] getTextFileExtensions()
 	{
 		return new String[] { "*.txt" };
+	}
+
+	private void gradesAndMatch(final String source, final String destination,
+			final PersonContainer model) throws IOException
+	{
+		new File(destination).getParentFile().getAbsoluteFile().mkdir();
+		new File(destination).createNewFile();
+
+		String line;
+		final RawGradeLinesModel reader = new RawGradeLinesModel();
+		final RawColumnReorderModel reorder = new RawColumnReorderModel();
+		final CSVWriter writer = new CSVWriter(new PrintWriter(destination));
+		reader.open(source);
+
+		while ((line = reader.readLine()) != null)
+		{
+			List<String> csvLine = new ArrayList<String>(Arrays.asList(reorder.formatLine(line).split(" ")));
+			String username = getUsername(csvLine, model);
+			if (!username.isEmpty())
+			{
+				csvLine.add(username);
+				model.remove(username);
+			}
+			writer.writeNext(csvLine.toArray(new String[] {}));
+		}
+
+		for (final Person p : model.getRemaining())
+		{
+			writer.writeNext(p.toArray());
+		}
+
+		reader.close();
+		writer.close();
+		Message.setInfo("Saved output to '" + destination + "'");
 	}
 
 	private void justGrades(final String source, final String destination)
@@ -159,7 +347,7 @@ public class GradeCleanupView extends ViewPart
 		new File(destination).createNewFile();
 
 		String line;
-		final GradeLinesModel reader = new GradeLinesModel();
+		final RawGradeLinesModel reader = new RawGradeLinesModel();
 		final PrintWriter writer = new PrintWriter(destination);
 		reader.open(source);
 
@@ -180,14 +368,14 @@ public class GradeCleanupView extends ViewPart
 		new File(destination).createNewFile();
 
 		String line;
-		final GradeLinesModel reader = new GradeLinesModel();
-		final ColumnReorderModel reorder = new ColumnReorderModel();
-		final PrintWriter writer = new PrintWriter(destination);
+		final RawGradeLinesModel reader = new RawGradeLinesModel();
+		final RawColumnReorderModel reorder = new RawColumnReorderModel();
+		final CSVWriter writer = new CSVWriter(new PrintWriter(destination));
 		reader.open(source);
 
 		while ((line = reader.readLine()) != null)
 		{
-			writer.println(reorder.formatLine(line));
+			writer.writeNext(reorder.formatLine(line).split(" "));
 		}
 
 		reader.close();

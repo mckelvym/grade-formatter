@@ -14,14 +14,14 @@ import java.util.regex.Pattern;
  * @author mark
  * 
  */
-public class GradeLinesModel
+public class RawGradeLinesModel
 {
 	private BufferedReader	m_Reader;
 
 	/**
 	 * 
 	 */
-	public GradeLinesModel()
+	public RawGradeLinesModel()
 	{
 		// TODO Auto-generated constructor stub
 	}

@@ -64,6 +64,22 @@
       <product
             application="grade_formatter.application"
             name="Grade Formatter">
+         <property
+               name="appName"
+               value="Grade Formatter">
+         </property>
+      </product>
+   </extension>
+   <extension
+         id="GradeFormatterProduct"
+         point="org.eclipse.core.runtime.products">
+      <product
+            application="grade_formatter.application"
+            name="GradeFormatter">
+         <property
+               name="appName"
+               value="GradeFormatter">
+         </property>
       </product>
    </extension>
 
