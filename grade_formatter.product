@@ -10,6 +10,7 @@
       <vmArgsMac>-XstartOnFirstThread -Dorg.eclipse.swt.internal.carbon.smallFonts</vmArgsMac>
    </launcherArgs>
 
+
    <launcher name="GradeFormatter">
       <solaris/>
       <win useIco="false">
@@ -21,6 +22,7 @@
    </vm>
 
    <plugins>
+      <plugin id="au.com.opencsv"/>
       <plugin id="com.ibm.icu"/>
       <plugin id="grade_formatter"/>
       <plugin id="javax.servlet"/>
