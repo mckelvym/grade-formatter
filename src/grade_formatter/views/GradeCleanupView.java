@@ -14,6 +14,8 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionEvent;
@@ -21,6 +23,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
@@ -39,6 +42,8 @@ public class GradeCleanupView extends ViewPart
 	private DialogFactory		m_DialogFactory;
 	private Shell				m_Shell;
 	private Text				m_TextInputFile;
+	private Text					m_OutputText;
+
 
 	// private Text m_TextMasterInputFile;
 
@@ -66,6 +71,31 @@ public class GradeCleanupView extends ViewPart
 		}
 		
 		return username;
+	}
+	
+	private void moveUsernameColumn(List<String> line)
+	{
+		String username = line.get(line.size() - 1);
+
+		for (int i = 0; i < line.size(); i++)
+		{
+			try{
+			String col = line.get(i);
+			col = col.split(",")[0];
+			final Matcher m = Pattern.compile("^([A-Z])$").matcher(col);
+			if (m.find())
+			{
+				line.set(line.size() - 1, line.get(i+1));
+				line.set(i+1, username);
+				return;
+			}
+			}
+			catch (Exception e)
+			{
+				m_OutputText.append(e.getMessage() + "\n");
+				return;
+			}
+		}
 	}
 
 	/**
@@ -129,8 +159,13 @@ public class GradeCleanupView extends ViewPart
 			m_ButtonMatchNames = new Button(parent, SWT.PUSH);
 			m_ButtonMatchNames.setLayoutData(new GridData(SWT.CENTER,
 					SWT.CENTER, false, false, 4, 1));
-			m_ButtonMatchNames.setText("Grades and Match Usernames");
+			m_ButtonMatchNames.setText("Save Grades and Match Usernames");
 
+			m_OutputText = new Text(parent, SWT.BORDER | SWT.MULTI
+					| SWT.V_SCROLL | SWT.WRAP);
+			m_OutputText.setLayoutData(new GridData(SWT.FILL, SWT.FILL,
+					true, true, 4, 1));
+			
 			m_ButtonBrowseFile
 					.addSelectionListener(new DefaultedSelectionListener()
 					{
@@ -309,6 +344,7 @@ public class GradeCleanupView extends ViewPart
 	private void gradesAndMatch(final String source, final String destination,
 			final PersonContainer model) throws IOException
 	{
+		m_OutputText.setText("");
 		new File(destination).getParentFile().getAbsoluteFile().mkdir();
 		new File(destination).createNewFile();
 
@@ -322,17 +358,30 @@ public class GradeCleanupView extends ViewPart
 		{
 			List<String> csvLine = new ArrayList<String>(Arrays.asList(reorder.formatLine(line).split(" ")));
 			String username = getUsername(csvLine, model);
+			csvLine.add(username);
+			moveUsernameColumn(csvLine);
 			if (!username.isEmpty())
 			{
-				csvLine.add(username);
 				model.remove(username);
 			}
 			writer.writeNext(csvLine.toArray(new String[] {}));
+			for (String s : csvLine.toArray(new String[] {}))
+			{
+				m_OutputText.append(s + "\t");
+			}
+			m_OutputText.append("\n");
+			Display.getDefault().readAndDispatch();
 		}
 
 		for (final Person p : model.getRemaining())
 		{
 			writer.writeNext(p.toArray());
+			for (String s : p.toArray())
+			{
+				m_OutputText.append(s + "\t");
+			}
+			m_OutputText.append("\n");
+			Display.getDefault().readAndDispatch();
 		}
 
 		reader.close();
@@ -343,6 +392,7 @@ public class GradeCleanupView extends ViewPart
 	private void justGrades(final String source, final String destination)
 			throws IOException
 	{
+		m_OutputText.setText("");
 		new File(destination).getParentFile().getAbsoluteFile().mkdir();
 		new File(destination).createNewFile();
 
@@ -354,6 +404,7 @@ public class GradeCleanupView extends ViewPart
 		while ((line = reader.readLine()) != null)
 		{
 			writer.println(line);
+			m_OutputText.append(line + "\n");
 		}
 
 		reader.close();
@@ -364,6 +415,7 @@ public class GradeCleanupView extends ViewPart
 	private void reorderColumns(final String source, final String destination)
 			throws IOException
 	{
+		m_OutputText.setText("");
 		new File(destination).getParentFile().getAbsoluteFile().mkdir();
 		new File(destination).createNewFile();
 
@@ -376,6 +428,11 @@ public class GradeCleanupView extends ViewPart
 		while ((line = reader.readLine()) != null)
 		{
 			writer.writeNext(reorder.formatLine(line).split(" "));
+			for (String s : reorder.formatLine(line).split(" "))
+			{
+				m_OutputText.append(s + "\t");
+			}
+			m_OutputText.append("\n");
 		}
 
 		reader.close();

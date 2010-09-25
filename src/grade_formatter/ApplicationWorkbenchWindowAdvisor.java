@@ -29,7 +29,7 @@ public class ApplicationWorkbenchWindowAdvisor extends WorkbenchWindowAdvisor
 	{
 		final IWorkbenchWindowConfigurer configurer = getWindowConfigurer();
 		ApplicationWorkbenchWindowAdvisor.configurer = configurer;
-		configurer.setInitialSize(new Point(600, 200));
+		configurer.setInitialSize(new Point(600, 500));
 		configurer.setShowCoolBar(false);
 		configurer.setShowStatusLine(true);
 		configurer.setShowProgressIndicator(true);
