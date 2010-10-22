@@ -9,3 +9,6 @@ Require-Bundle: org.eclipse.ui,
  au.com.opencsv;bundle-version="1.0.0"
 Bundle-ActivationPolicy: lazy
 Bundle-RequiredExecutionEnvironment: JavaSE-1.6
+Bundle-ClassPath: lib/log4j-1.2.15.jar,
+ .,
+ lib/grid-1.0.0.jar

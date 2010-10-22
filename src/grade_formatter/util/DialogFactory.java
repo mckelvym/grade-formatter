@@ -62,6 +62,17 @@ public final class DialogFactory
 		return dialog.open();
 	}
 	
+	public String askForFile(int requestType, String[] extensions, String[] filterNames, String title, String fileName)
+	{
+		final FileDialog dialog = new FileDialog(m_Shell, requestType);
+		
+		dialog.setFilterExtensions(extensions);
+		dialog.setFilterNames(filterNames);
+		dialog.setText(title);
+		dialog.setFileName(fileName);
+		return dialog.open();
+	}
+	
 	public String askForDir(int requestType)
 	{
 		DirectoryDialog locationDirectory = 

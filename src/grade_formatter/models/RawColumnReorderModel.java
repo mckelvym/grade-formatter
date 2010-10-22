@@ -12,7 +12,14 @@ import java.util.regex.Pattern;
  */
 public class RawColumnReorderModel
 {
-
+	public static void main(String[] args)
+	{
+		RawColumnReorderModel test = new RawColumnReorderModel();
+		System.out.println(test.formatLine("48 09198 HAWOLO, DEVUMIF U. 004 37.00 37.00 C"));
+		System.out.println(test.formatLine("\\"09198\\",\\"DEVUMIF\\",\\"HAWOLOD\\",,\"  5\",28,30"));
+	}
+	
+	
 	/**
 	 * 
 	 */
