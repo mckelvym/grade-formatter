@@ -1,7 +1,5 @@
 package grade_formatter.models;
 
-import grade_formatter.util.Message;
-
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -12,63 +10,71 @@ import au.com.bytecode.opencsv.CSVReader;
 
 public class PersonContainer
 {
+	/**
+	 * Current person count
+	 */
 	private Integer								m_ID;
+	/**
+	 * Mapping from LastnameFirstname key to a person ID
+	 */
 	private final Hashtable<String, Integer>	m_LastnameFirstnameToPerson;
-	private final List<String>					m_LastnameFlagList;
-	private final Hashtable<String, Integer>	m_LastnameToPerson;
+	/**
+	 * Mapping from person ID key to a person
+	 */
 	private final Hashtable<Integer, Person>	m_People;
+	/**
+	 * Reader for CSV input
+	 */
 	private CSVReader							m_Reader;
+	/**
+	 * Mapping from username to person ID
+	 */
 	private final Hashtable<String, Integer>	m_UsernameToPerson;
 
 	public PersonContainer()
 	{
-		m_LastnameToPerson = new Hashtable<String, Integer>();
 		m_LastnameFirstnameToPerson = new Hashtable<String, Integer>();
 		m_UsernameToPerson = new Hashtable<String, Integer>();
 		m_People = new Hashtable<Integer, Person>();
-		m_LastnameFlagList = new ArrayList<String>();
 		m_ID = 0;
 	}
 
+	/**
+	 * Add a new person to various hashtables with the given ID
+	 * 
+	 * @param person
+	 * @param id
+	 */
 	private void addPerson(final Person person, final int id)
 	{
+		if (person.getLastname().equals("Last Name") &&
+				person.getFirstname().equals("First Name") &&
+				person.getUsername().equals("Username"))
+			return;
 		m_People.put(id, person);
-		if (m_LastnameToPerson.containsKey(person.getLastname()))
-		{
-			m_LastnameFlagList.add(person.getLastname());
-			m_LastnameToPerson.remove(person.getLastname());
-		}
-		else if (!m_LastnameFlagList.contains(person.getLastname()))
-		{
-			m_LastnameToPerson.put(person.getLastname(), id);
-		}
 		m_LastnameFirstnameToPerson.put(
 				person.getLastname() + person.getFirstname(), id);
 		m_UsernameToPerson.put(person.getUsername(), id);
 	}
 
-	public boolean containsPerson(final String lastName)
-	{
-		return m_LastnameToPerson.containsKey(lastName);
-	}
-
+	/**
+	 * Check if a person matches in the hashtable for LastnameFirstname key.
+	 * 
+	 * @param lastName
+	 * @param firstName
+	 * @return
+	 */
 	public boolean containsPerson(final String lastName, final String firstName)
 	{
 		return m_LastnameFirstnameToPerson.containsKey(lastName + firstName);
 	}
 
-	public Person getPerson(final String lastName)
-	{
-		return m_People.get(m_LastnameToPerson.get(lastName));
-	}
-
-	public Person getPerson(final String lastName, final String firstName)
-	{
-		return m_People.get(m_LastnameFirstnameToPerson.get(lastName
-				+ firstName));
-	}
-
-	public List<Person> getRemaining()
+	/**
+	 * Get the current contents of the container
+	 * 
+	 * @return
+	 */
+	public List<Person> getContents()
 	{
 		final List<Person> list = new ArrayList<Person>();
 
@@ -80,7 +86,51 @@ public class PersonContainer
 		return list;
 	}
 
-	public void open(final String fileName) throws IOException
+	/**
+	 * Fetch a person from the hashtable matching LastnameFirstname key.
+	 * 
+	 * @param lastName
+	 * @param firstName
+	 * @return
+	 */
+	public Person getPerson(final String lastName, final String firstName)
+	{
+		return m_People.get(m_LastnameFirstnameToPerson.get(lastName
+				+ firstName));
+	}
+
+	/**
+	 * Attempt to match a line containing lastname firstname to a username.
+	 * Returns empty string if no match.
+	 * 
+	 * @param line
+	 * @return
+	 */
+	public String getUsername(final List<String> line)
+	{
+		String prevColumn = "";
+
+		for (String col : line)
+		{
+			col = col.split(",")[0];
+			if (containsPerson(prevColumn, col))
+			{
+				return getPerson(prevColumn, col).getUsername();
+			}
+
+			prevColumn = col;
+		}
+
+		return "";
+	}
+
+	/**
+	 * Open a csv file containing rows of Lastname, Firstname, Username
+	 * 
+	 * @param fileName
+	 * @throws Exception
+	 */
+	public void open(final String fileName) throws Exception
 	{
 		m_Reader = new CSVReader(new FileReader(fileName));
 		String line[];
@@ -89,8 +139,20 @@ public class PersonContainer
 		{
 			if (line.length != 3)
 			{
-				Message.setError("Error reading file. Some lines do not contain correct amount of columns.");
-				return;
+				String tmp = "";
+				for (final String s : line)
+				{
+					if (tmp.isEmpty())
+					{
+						tmp = s;
+					}
+					else
+					{
+						tmp += " " + s;
+					}
+				}
+				throw new IOException(
+						"Number of columns in line is not 3. Line is: " + tmp);
 			}
 
 			addPerson(new Person(line), m_ID);
@@ -114,7 +176,6 @@ public class PersonContainer
 			m_UsernameToPerson.remove(person.getUsername());
 			m_LastnameFirstnameToPerson.remove(person.getLastname()
 					+ person.getFirstname());
-			m_LastnameToPerson.remove(person.getLastname());
 			m_People.remove(id);
 		}
 	}

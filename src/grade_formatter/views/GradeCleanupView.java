@@ -20,17 +20,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.apache.log4j.Logger;
-import org.eclipse.core.runtime.IProgressMonitor;
-import org.eclipse.core.runtime.IStatus;
-import org.eclipse.core.runtime.Status;
-import org.eclipse.core.runtime.jobs.IJobChangeEvent;
-import org.eclipse.core.runtime.jobs.IJobChangeListener;
-import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.nebula.widgets.grid.Grid;
 import org.eclipse.nebula.widgets.grid.GridColumn;
 import org.eclipse.nebula.widgets.grid.GridItem;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.custom.ScrolledComposite;
 import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
@@ -40,7 +33,6 @@ import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.part.ViewPart;
-import org.eclipse.ui.progress.UIJob;
 
 import au.com.bytecode.opencsv.CSVWriter;
 
@@ -48,7 +40,6 @@ public class GradeCleanupView extends ViewPart
 {
 	public static final String	ID	= "grade_formatter.view";
 
-	private Grid				grid;
 	private GridColumn			gridColumn_1;
 	private GridColumn			gridColumn_2;
 	private GridColumn			gridColumn_3;
@@ -56,13 +47,18 @@ public class GradeCleanupView extends ViewPart
 	private GridItem			gridItem;
 	private final Logger		log	= Logger.getLogger(GradeCleanupView.class
 											.toString());
-	private Button				m_ButtonBrowseFile;
+	private Button				m_BrowseGradeFileButton;
+	private Button				m_BrowseRosterFileButton;
 	private DialogFactory		m_DialogFactory;
-	// private Button m_ButtonBrowseMasterFile;
-	private Button				m_Process;
+	private Composite			m_GradeComposite;
+	private Text				m_GradeFileText;
+	private Button				m_GradeHelpButton;
+	private Grid				m_OutputGrid;
+	private Composite			m_RosterComposite;
+	private Text				m_RosterFileText;
+	private Button				m_RosterHelpButton;
 	private Shell				m_Shell;
-	private Text				m_TextInputFile;
-	private ScrolledComposite	scrolledComposite;
+	private Button				m_StartButton;
 
 	public GradeCleanupView()
 	{
@@ -72,40 +68,40 @@ public class GradeCleanupView extends ViewPart
 
 	public void appendOutput(final String[] cols)
 	{
-//		UIJob job = new UIJob("Append output")
-//		{
-//			public IStatus runInUIThread(final IProgressMonitor monitor)
-//			{
-				gridItem = new GridItem(grid, SWT.NONE);
-				int i = 0;
-				for (final String col : cols)
-				{
-					gridItem.setText(i, col);
-					i++;
-				}
-//				return Status.OK_STATUS;
-//			}
-//		};
-//		job.setPriority(Job.INTERACTIVE);
-//		job.schedule();
+		// UIJob job = new UIJob("Append output")
+		// {
+		// public IStatus runInUIThread(final IProgressMonitor monitor)
+		// {
+		gridItem = new GridItem(m_OutputGrid, SWT.NONE);
+		int i = 0;
+		for (final String col : cols)
+		{
+			gridItem.setText(i, col);
+			i++;
+		}
+		// return Status.OK_STATUS;
+		// }
+		// };
+		// job.setPriority(Job.INTERACTIVE);
+		// job.schedule();
 	}
 
 	public void clearOutput()
 	{
-//		new UIJob("Clearing output")
-//		{
-//
-//			@Override
-//			public IStatus runInUIThread(final IProgressMonitor monitor)
-//			{
-				for (GridItem item : grid.getItems())
-				{
-					item.dispose();
-				}
-				grid.layout(true, true);
-//				return Status.OK_STATUS;
-//			}
-//		};
+		// new UIJob("Clearing output")
+		// {
+		//
+		// @Override
+		// public IStatus runInUIThread(final IProgressMonitor monitor)
+		// {
+		for (final GridItem item : m_OutputGrid.getItems())
+		{
+			item.dispose();
+		}
+		m_OutputGrid.layout(true, true);
+		// return Status.OK_STATUS;
+		// }
+		// };
 	}
 
 	/**
@@ -118,107 +114,187 @@ public class GradeCleanupView extends ViewPart
 		m_Shell = new Shell(parent.getShell(), SWT.DIALOG_TRIM);
 		m_DialogFactory = new DialogFactory(m_Shell, m_Shell.getText());
 
-		parent.setLayout(new GridLayout(4, false));
+		parent.setLayout(new GridLayout(3, false));
 		parent.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
 		{
 			{
 				final Label l = new Label(parent, SWT.NONE);
-				l.setText("File:");
+				l.setAlignment(SWT.RIGHT);
+				l.setText("Grade File:");
 
-				m_TextInputFile = new Text(parent, SWT.BORDER);
-				m_TextInputFile.setLayoutData(new GridData(SWT.FILL,
-						SWT.CENTER, true, false, 2, 1));
-
-				m_ButtonBrowseFile = new Button(parent, SWT.PUSH);
-				m_ButtonBrowseFile.setLayoutData(new GridData(SWT.FILL,
-						SWT.CENTER, false, false, 1, 1));
-				m_ButtonBrowseFile.setText("Browse");
+				m_GradeFileText = new Text(parent, SWT.BORDER);
+				m_GradeFileText.setLayoutData(new GridData(SWT.FILL,
+						SWT.CENTER, true, false, 1, 1));
 			}
 
-//			scrolledComposite = new ScrolledComposite(parent, SWT.BORDER
-//					| SWT.V_SCROLL);
-//			scrolledComposite.setAlwaysShowScrollBars(true);
-//			scrolledComposite.setLayoutData(new GridData(SWT.FILL, SWT.FILL,
-//					false, true, 4, 1));
-//			scrolledComposite.setExpandHorizontal(true);
-//			scrolledComposite.setExpandVertical(true);
+			m_GradeComposite = new Composite(parent, SWT.NONE);
+			final GridLayout gl_m_GradeComposite = new GridLayout(2, false);
+			gl_m_GradeComposite.marginHeight = 0;
+			gl_m_GradeComposite.marginWidth = 0;
+			m_GradeComposite.setLayout(gl_m_GradeComposite);
+			m_GradeComposite.setLayoutData(new GridData(SWT.FILL, SWT.FILL,
+					false, false, 1, 1));
 
-			grid = new Grid(parent, SWT.BORDER| SWT.V_SCROLL);
-			grid.setLayoutData(new GridData(SWT.FILL, SWT.FILL,
-					false, true, 4, 1));
-			grid.setRowsResizeable(true);
-			grid.setHeaderVisible(true);
-			grid.setCellSelectionEnabled(true);
-			grid.setColumnScrolling(true);
+			m_BrowseGradeFileButton = new Button(m_GradeComposite, SWT.PUSH);
+			m_BrowseGradeFileButton.setLayoutData(new GridData(SWT.FILL,
+					SWT.CENTER, false, false, 1, 1));
+			m_BrowseGradeFileButton.setText("Browse");
 
-			gridColumn_1 = new GridColumn(grid, SWT.NONE);
-			gridColumn_1.setText("Lastname");
-			gridColumn_1.setWidth(150);
+			m_GradeHelpButton = new Button(m_GradeComposite, SWT.NONE);
+			m_GradeHelpButton.setText("?");
 
-			gridColumn_2 = new GridColumn(grid, SWT.NONE);
-			gridColumn_2.setText("Firstname");
-			gridColumn_2.setWidth(150);
+			m_BrowseGradeFileButton
+					.addSelectionListener(new DefaultedSelectionListener()
+					{
+						@Override
+						public void widgetSelected(final SelectionEvent e)
+						{
+							final String path = m_DialogFactory.askForFile(
+									SWT.OPEN, getGradeFileExtensions(),
+									getGradeFileDescriptions(),
+									"Open Grade File");
 
-			gridColumn_3 = new GridColumn(grid, SWT.NONE);
-			gridColumn_3.setText("Username");
-			gridColumn_3.setWidth(150);
-
-			gridColumn_4 = new GridColumn(grid, SWT.NONE);
-			gridColumn_4.setText("Grade");
-			gridColumn_4.setWidth(110);
-
-//			scrolledComposite.setContent(grid);
-//			scrolledComposite.setMinSize(grid.computeSize(SWT.DEFAULT,
-//					SWT.DEFAULT));
-
-			m_Process = new Button(parent, SWT.PUSH);
-			m_Process.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER, false,
-					false, 4, 1));
-			m_Process.setText("Start");
-
-			m_Process.addSelectionListener(new DefaultedSelectionListener()
+							if (path != null)
+							{
+								m_GradeFileText.setText(path);
+							}
+						}
+					});
+			
+			m_GradeHelpButton
+			.addSelectionListener(new DefaultedSelectionListener()
 			{
 				@Override
 				public void widgetSelected(final SelectionEvent e)
 				{
-					if (m_TextInputFile.getText().isEmpty())
+					Message.setInfo("This is a file that has the first line containing columns labeled: " +
+							"'courseid','student_id','last_name','first_name','initial','code','examX'. " +
+							"This is so that irrelevant columns can be ignored, such as courseid, " +
+							"student_id, initial, and code.");
+				}
+			});
+
+			{
+				final Label l = new Label(parent, SWT.NONE);
+				l.setAlignment(SWT.RIGHT);
+				l.setText("Roster File:");
+
+				m_RosterFileText = new Text(parent, SWT.BORDER);
+				m_RosterFileText.setLayoutData(new GridData(SWT.FILL,
+						SWT.CENTER, true, false, 1, 1));
+			}
+
+			m_RosterComposite = new Composite(parent, SWT.NONE);
+			final GridLayout gl_m_RosterComposite = new GridLayout(3, false);
+			gl_m_RosterComposite.marginWidth = 0;
+			gl_m_RosterComposite.marginHeight = 0;
+			m_RosterComposite.setLayout(gl_m_RosterComposite);
+			m_RosterComposite.setLayoutData(new GridData(SWT.FILL, SWT.FILL,
+					false, false, 1, 1));
+
+			m_BrowseRosterFileButton = new Button(m_RosterComposite, SWT.NONE);
+			m_BrowseRosterFileButton.setText("Browse");
+
+			m_RosterHelpButton = new Button(m_RosterComposite, SWT.NONE);
+			m_RosterHelpButton.setText("?");
+			new Label(m_RosterComposite, SWT.NONE);
+
+			m_BrowseRosterFileButton
+					.addSelectionListener(new DefaultedSelectionListener()
+					{
+						@Override
+						public void widgetSelected(final SelectionEvent e)
+						{
+							final String path = m_DialogFactory
+									.askForFile(SWT.OPEN,
+											getRosterFileExtensions(),
+											getRosterFileDescriptions(),
+											"Open Roster File of Lastname, Firstname, Username");
+
+							if (path != null)
+							{
+								m_RosterFileText.setText(path);
+							}
+						}
+					});
+
+			m_RosterHelpButton
+			.addSelectionListener(new DefaultedSelectionListener()
+			{
+				@Override
+				public void widgetSelected(final SelectionEvent e)
+				{
+					Message.setInfo("This is a file that contains three columns: Lastname, Firstname, and Username. " +
+							"This list will be used to match the lastname and firstname from the grades file to a username.");
+				}
+			});
+			
+			m_StartButton = new Button(parent, SWT.PUSH);
+			m_StartButton.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER,
+					false, false, 3, 1));
+			m_StartButton.setText("Start");
+
+			m_OutputGrid = new Grid(parent, SWT.BORDER | SWT.V_SCROLL);
+			m_OutputGrid.setLayoutData(new GridData(SWT.FILL, SWT.FILL, false,
+					true, 3, 1));
+			m_OutputGrid.setRowsResizeable(true);
+			m_OutputGrid.setHeaderVisible(true);
+			m_OutputGrid.setCellSelectionEnabled(true);
+			m_OutputGrid.setColumnScrolling(true);
+
+			gridColumn_1 = new GridColumn(m_OutputGrid, SWT.NONE);
+			gridColumn_1.setText("Lastname");
+			gridColumn_1.setWidth(150);
+
+			gridColumn_2 = new GridColumn(m_OutputGrid, SWT.NONE);
+			gridColumn_2.setText("Firstname");
+			gridColumn_2.setWidth(150);
+
+			gridColumn_3 = new GridColumn(m_OutputGrid, SWT.NONE);
+			gridColumn_3.setText("Username");
+			gridColumn_3.setWidth(150);
+
+			gridColumn_4 = new GridColumn(m_OutputGrid, SWT.NONE);
+			gridColumn_4.setText("Grade");
+			gridColumn_4.setWidth(110);
+
+			m_StartButton.addSelectionListener(new DefaultedSelectionListener()
+			{
+				@Override
+				public void widgetSelected(final SelectionEvent e)
+				{
+					if (m_GradeFileText.getText().isEmpty())
 					{
 						Message.setError("Input file required.");
 						return;
 					}
-					final PersonContainer users = new PersonContainer();
-					final String masterPath = m_DialogFactory.askForFile(
-							SWT.OPEN, getCSVFileExtensions(),
-							getCSVFileDescriptions(),
-							"Open Master Name-Username File");
-
-					if (masterPath != null)
+					if (m_RosterFileText.getText().isEmpty())
 					{
-						try
-						{
-							users.open(masterPath);
-						}
-						catch (final Exception ex)
-						{
-							Message.setError(ex.getMessage());
-							return;
-						}
+						Message.setError("Roster file required.");
+						return;
 					}
-					else
+					final PersonContainer users = new PersonContainer();
+
+					try
 					{
-						Message.setError("Master Name-Username File required.");
+						users.open(m_RosterFileText.getText());
+					}
+					catch (final Exception ex)
+					{
+						Message.setError(ex.getMessage());
 						return;
 					}
 
-					final String path = m_DialogFactory.askForFile(SWT.SAVE,
-							getCSVFileExtensions(), getCSVFileDescriptions(),
-							"Save As", "uploadformat.csv");
+					final String savePath = m_DialogFactory.askForFile(
+							SWT.SAVE, getOutputFileExtensions(),
+							getOutputFileDescriptions(), "Save As",
+							"uploadformat.csv");
 
-					if (path != null)
+					if (savePath != null)
 					{
 						try
 						{
-							gradesAndMatch(m_TextInputFile.getText(), path,
+							processGrades(m_GradeFileText.getText(), savePath,
 									users);
 						}
 						catch (final Exception ex)
@@ -231,43 +307,27 @@ public class GradeCleanupView extends ViewPart
 				}
 			});
 
-			m_ButtonBrowseFile
-					.addSelectionListener(new DefaultedSelectionListener()
-					{
-						@Override
-						public void widgetSelected(final SelectionEvent e)
-						{
-							final String path = m_DialogFactory.askForFile(
-									SWT.OPEN, getInputFileExtensions(),
-									getInputFileDescriptions());
-
-							if (path != null)
-							{
-								m_TextInputFile.setText(path);
-							}
-						}
-					});
 		}
 	}
 
-	public String[] getCSVFileDescriptions()
-	{
-		return new String[] { "CSV File (*.csv)" };
-	}
-
-	public String[] getCSVFileExtensions()
-	{
-		return new String[] { "*.csv" };
-	}
-
-	public String[] getInputFileDescriptions()
+	public String[] getGradeFileDescriptions()
 	{
 		return new String[] { "CSV File (*.csv)", "Text File (*.txt)" };
 	}
 
-	public String[] getInputFileExtensions()
+	public String[] getGradeFileExtensions()
 	{
 		return new String[] { "*.csv", "*.txt" };
+	}
+
+	public String[] getOutputFileDescriptions()
+	{
+		return new String[] { "CSV File (*.csv)" };
+	}
+
+	public String[] getOutputFileExtensions()
+	{
+		return new String[] { "*.csv" };
 	}
 
 	private IAbstractReader getReader(final String fileName)
@@ -288,186 +348,14 @@ public class GradeCleanupView extends ViewPart
 		return new RawColumnReorderModel();
 	}
 
-	public String[] getTextFileDescriptions()
+	public String[] getRosterFileDescriptions()
 	{
-		return new String[] { "Text File (*.txt)" };
+		return new String[] { "CSV File (*.csv)" };
 	}
 
-	public String[] getTextFileExtensions()
+	public String[] getRosterFileExtensions()
 	{
-		return new String[] { "*.txt" };
-	}
-
-	private String getUsername(final List<String> line,
-			final PersonContainer model)
-	{
-		String username = "";
-		String prevColumn = "";
-
-		for (String col : line)
-		{
-			col = col.split(",")[0];
-			if (model.containsPerson(col))
-			{
-				username = model.getPerson(col).getUsername();
-				break;
-			}
-			if (model.containsPerson(prevColumn, col))
-			{
-				username = model.getPerson(prevColumn, col).getUsername();
-				break;
-			}
-
-			prevColumn = col;
-		}
-
-		return username;
-	}
-
-	private void gradesAndMatch(final String source, final String destination,
-			final PersonContainer model) throws IOException
-	{
-		clearOutput();
-		new File(destination).getParentFile().getAbsoluteFile().mkdir();
-		new File(destination).createNewFile();
-
-		final IAbstractReader reader = getReader(source);
-		final RawColumnReorderModel reorder = getReorderModel(source);
-		final CSVWriter writer = new CSVWriter(new PrintWriter(destination));
-
-		reader.open(source);
-
-//		final Job job = new Job("Processing")
-//		{
-//
-//			@Override
-//			protected IStatus run(final IProgressMonitor monitor)
-//			{
-				String line;
-				try
-				{
-					while ((line = reader.readLine()) != null)
-					{
-//						if (monitor.isCanceled())
-//						{
-//							return Status.CANCEL_STATUS;
-//						}
-						if (reorder != null)
-						{
-							line = reorder.formatLine(line);
-						}
-
-						final List<String> csvLine = new ArrayList<String>(
-								Arrays.asList(line.split(" ")));
-						
-						final String username = getUsername(csvLine, model);
-						csvLine.add(username);
-						if (reorder != null)
-							moveUsernameColumn(csvLine);
-						else
-						{
-							String tmp = csvLine.get(2);
-							csvLine.set(2, csvLine.get(3));
-							csvLine.set(3, tmp);
-						}
-						if (!username.isEmpty())
-						{
-							model.remove(username);
-						}
-						writer.writeNext(csvLine.toArray(new String[] {}));
-						appendOutput(csvLine.toArray(new String[] {}));
-					}
-					for (final Person p : model.getRemaining())
-					{
-						writer.writeNext(p.toArray());
-						appendOutput(new String[] { p.getLastname(),
-								p.getFirstname(), p.getUsername(), "" });
-					}
-				}
-				catch (final IOException e)
-				{
-					e.printStackTrace();
-					Message.setError(e.getMessage());
-//					return Status.CANCEL_STATUS;
-				}
-//
-//				return Status.OK_STATUS;
-//			}
-//		};
-//		job.setPriority(Job.LONG);
-//		job.addJobChangeListener(new IJobChangeListener()
-//		{
-//
-//			@Override
-//			public void aboutToRun(final IJobChangeEvent event)
-//			{
-//				// TODO Auto-generated method stub
-//
-//			}
-//
-//			@Override
-//			public void awake(final IJobChangeEvent event)
-//			{
-//				// TODO Auto-generated method stub
-//
-//			}
-//
-//			@Override
-//			public void done(final IJobChangeEvent event)
-//			{
-				reader.close();
-//				try
-//				{
-					writer.close();
-//				}
-//				catch (final IOException e)
-//				{
-//					// TODO Auto-generated catch block
-//					e.printStackTrace();
-//				}
-				Message.setInfo("Saved output to '" + destination + "'");
-//			}
-//
-//			@Override
-//			public void running(final IJobChangeEvent event)
-//			{
-//				// TODO Auto-generated method stub
-//
-//			}
-//
-//			@Override
-//			public void scheduled(final IJobChangeEvent event)
-//			{
-//				// TODO Auto-generated method stub
-//
-//			}
-//
-//			@Override
-//			public void sleeping(final IJobChangeEvent event)
-//			{
-//				// TODO Auto-generated method stub
-//
-//			}
-//		});
-//		job.schedule();
-
-	}
-
-	private void logLine(final List<String> p_Line)
-	{
-		String line = "";
-		for (final String s : p_Line)
-		{
-			if (line.isEmpty())
-			{
-				line = s;
-			}
-			else
-			{
-				line += " " + s;
-			}
-		}
-		log.debug(line);
+		return new String[] { "*.csv" };
 	}
 
 	private void moveUsernameColumn(final List<String> line)
@@ -494,6 +382,131 @@ public class GradeCleanupView extends ViewPart
 				return;
 			}
 		}
+	}
+
+	private void processGrades(final String source, final String destination,
+			final PersonContainer model) throws IOException
+	{
+		clearOutput();
+		new File(destination).getParentFile().getAbsoluteFile().mkdir();
+		new File(destination).createNewFile();
+
+		final IAbstractReader reader = getReader(source);
+		final RawColumnReorderModel reorder = getReorderModel(source);
+		final CSVWriter writer = new CSVWriter(new PrintWriter(destination));
+
+		reader.open(source);
+
+		// final Job job = new Job("Processing")
+		// {
+		//
+		// @Override
+		// protected IStatus run(final IProgressMonitor monitor)
+		// {
+		String line;
+		try
+		{
+			while ((line = reader.readLine()) != null)
+			{
+				// if (monitor.isCanceled())
+				// {
+				// return Status.CANCEL_STATUS;
+				// }
+				if (reorder != null)
+				{
+					line = reorder.formatLine(line);
+				}
+
+				final List<String> csvLine = new ArrayList<String>(
+						Arrays.asList(line.split(" ")));
+
+				final String username = model.getUsername(csvLine);
+				csvLine.add(username);
+				if (reorder != null)
+				{
+					moveUsernameColumn(csvLine);
+				}
+				else
+				{
+					final String tmp = csvLine.get(2);
+					csvLine.set(2, csvLine.get(3));
+					csvLine.set(3, tmp);
+				}
+				if (!username.isEmpty())
+				{
+					model.remove(username);
+				}
+				writer.writeNext(csvLine.toArray(new String[] {}));
+				appendOutput(csvLine.toArray(new String[] {}));
+			}
+			for (final Person p : model.getContents())
+			{
+				writer.writeNext(p.toArray());
+				appendOutput(new String[] { p.getLastname(), p.getFirstname(),
+						p.getUsername(), "" });
+			}
+		}
+		catch (final IOException e)
+		{
+			e.printStackTrace();
+			Message.setError(e.getMessage());
+			// return Status.CANCEL_STATUS;
+		}
+		//
+		// return Status.OK_STATUS;
+		// }
+		// };
+		// job.setPriority(Job.LONG);
+		// job.addJobChangeListener(new IJobChangeListener()
+		// {
+		//
+		// @Override
+		// public void aboutToRun(final IJobChangeEvent event)
+		// {
+		//
+		// }
+		//
+		// @Override
+		// public void awake(final IJobChangeEvent event)
+		// {
+		//
+		// }
+		//
+		// @Override
+		// public void done(final IJobChangeEvent event)
+		// {
+		reader.close();
+		// try
+		// {
+		writer.close();
+		// }
+		// catch (final IOException e)
+		// {
+		// e.printStackTrace();
+		// }
+		Message.setInfo("Saved output to '" + destination + "'");
+		// }
+		//
+		// @Override
+		// public void running(final IJobChangeEvent event)
+		// {
+		//
+		// }
+		//
+		// @Override
+		// public void scheduled(final IJobChangeEvent event)
+		// {
+		//
+		// }
+		//
+		// @Override
+		// public void sleeping(final IJobChangeEvent event)
+		// {
+		//
+		// }
+		// });
+		// job.schedule();
+
 	}
 
 	/**

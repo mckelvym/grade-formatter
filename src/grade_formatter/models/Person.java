@@ -14,9 +14,14 @@ public class Person
 	 * Line is assumed to be length 3, with Lastname, Firstname, Username.
 	 * 
 	 * @param line
+	 * @throws Exception
 	 */
-	public Person(final String line[])
+	public Person(final String line[]) throws Exception
 	{
+		if (line.length != 3)
+		{
+			throw new Exception("Line does not have exactly 3 columns.");
+		}
 		Lastname = line[0];
 		Firstname = line[1];
 		Username = line[2];
