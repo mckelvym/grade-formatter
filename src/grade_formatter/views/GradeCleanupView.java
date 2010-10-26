@@ -60,6 +60,7 @@ public class GradeCleanupView extends ViewPart
 	private GridColumn				gridColumn_2;
 	private GridColumn				gridColumn_3;
 	private GridColumn				gridColumn_4;
+	private GridColumn				gridColumn_5;
 	private GridItem				gridItem;
 	private final Logger			log	= Logger.getLogger(GradeCleanupView.class
 												.toString());
@@ -72,16 +73,18 @@ public class GradeCleanupView extends ViewPart
 	private Label					m_GrepLabel;
 	private Text					m_GrepText;
 	private final List<String[]>	m_GridData;
+	private final List<Boolean> m_GridSelections;
 	private Grid					m_OutputGrid;
 	private Composite				m_RosterComposite;
 	private Text					m_RosterFileText;
 	private Button					m_RosterHelpButton;
 	private Shell					m_Shell;
-	private Button					m_StartButton;
+	private Button					m_LoadButton;
 
 	public GradeCleanupView()
 	{
 		m_GridData = new ArrayList<String[]>();
+		m_GridSelections = new ArrayList<Boolean>();
 	}
 
 	public void clearOutput()
@@ -122,7 +125,7 @@ public class GradeCleanupView extends ViewPart
 
 				m_GradeFileText = new Text(parent, SWT.BORDER);
 				m_GradeFileText.setLayoutData(new GridData(SWT.FILL,
-						SWT.CENTER, true, false, 1, 1));				
+						SWT.CENTER, true, false, 1, 1));
 			}
 
 			m_GradeComposite = new Composite(parent, SWT.NONE);
@@ -245,12 +248,12 @@ public class GradeCleanupView extends ViewPart
 				}
 			});
 
-			m_StartButton = new Button(parent, SWT.PUSH);
-			m_StartButton.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER,
+			m_LoadButton = new Button(parent, SWT.PUSH);
+			m_LoadButton.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER,
 					false, false, 1, 1));
-			m_StartButton.setText("Start");
+			m_LoadButton.setText("Load");
 
-			m_StartButton.addSelectionListener(new DefaultedSelectionListener()
+			m_LoadButton.addSelectionListener(new DefaultedSelectionListener()
 			{
 				@Override
 				public void widgetSelected(final SelectionEvent e)
@@ -323,91 +326,19 @@ public class GradeCleanupView extends ViewPart
 
 			gridColumn_4 = new GridColumn(m_OutputGrid, SWT.NONE);
 			gridColumn_4.setText("Grade");
-			gridColumn_4.setWidth(110);
+			gridColumn_4.setWidth(80);
 
-			makeEditable(m_OutputGrid);
+			gridColumn_5 = new GridColumn(m_OutputGrid, SWT.CHECK);
+			gridColumn_5.setText("Save");
+			gridColumn_5.setWidth(40);
+
+			makeEditable(m_OutputGrid, m_GridData);
 			m_GridData.add(new String[] { "1", "2", "3", "4" });
 			m_GridData.add(new String[] { "1a", "2b", "3c", "4d" });
 			grepOutput(m_GridData, "");
 		}
 	}
 
-	private void makeEditable(final Grid grid)
-	{
-		final GridEditor editor = new GridEditor(grid);
-		grid.addMouseListener(new MouseAdapter()
-		{
-			@Override
-			public void mouseDown(final MouseEvent e)
-			{
-				final Control oldEditor = editor.getEditor();
-				if (oldEditor != null)
-				{
-					oldEditor.dispose();
-				}
-
-				final Point clickPoint = new Point(e.x, e.y);
-				final GridItem item = grid.getItem(clickPoint);
-				final Point cell = grid.getCell(clickPoint);
-				if (item == null || cell == null)
-				{
-					return;
-				}
-
-				// The control that will be the editor must be a child of
-				// the Table
-				final Text newEditor = new Text(grid, SWT.MULTI
-						| SWT.BORDER | SWT.WRAP);
-				newEditor.setText(item.getText(cell.x));
-				newEditor.setFocus();
-				newEditor.setSelection(newEditor.getText().length());
-				newEditor.addFocusListener(new FocusListener()
-				{
-					@Override
-					public void focusLost(FocusEvent e)
-					{
-						item.setText(cell.x, newEditor.getText());
-//						item.setData(new Integer(cell.x).toString(), newEditor.getText());
-						for (String[] str : m_GridData)
-						{
-							for (String s : str)
-								log.debug(s);
-						}
-						newEditor.dispose();
-					}
-					
-					@Override
-					public void focusGained(FocusEvent e)
-					{
-												
-					}
-				});
-				newEditor.addKeyListener(new KeyListener()
-				{
-					@Override
-					public void keyReleased(KeyEvent e)
-					{
-						// TODO Auto-generated method stub
-						
-					}
-					
-					@Override
-					public void keyPressed(KeyEvent e)
-					{
-						if (e.keyCode == 13)
-						{
-							item.setText(cell.x, newEditor.getText());
-							newEditor.dispose();
-						}
-					}
-				});
-				editor.setEditor(newEditor, item, cell.x);
-				editor.grabHorizontal = true;
-				editor.grabVertical = true;
-			}
-		});
-	}
-	
 	public String[] getGradeFileDescriptions()
 	{
 		return new String[] { "CSV File (*.csv)", "Text File (*.txt)" };
@@ -456,6 +387,152 @@ public class GradeCleanupView extends ViewPart
 		return new String[] { "*.csv" };
 	}
 
+	public void grepOutput(final List<String[]> p_Data, final String p_Chars)
+	{
+		final UIJob job = new UIJob("Append output")
+		{
+			@Override
+			public IStatus runInUIThread(final IProgressMonitor monitor)
+			{
+				for (final GridItem item : m_OutputGrid.getItems())
+				{
+					item.dispose();
+				}
+				m_OutputGrid.layout(true, true);
+
+				Integer y = 0;
+				for (final String[] line : p_Data)
+				{
+					if (match(line, p_Chars))
+					{
+						gridItem = new GridItem(m_OutputGrid, SWT.NONE);
+
+						Integer x = 0;
+						for (final String col : line)
+						{
+							gridItem.setText(x, col);
+							gridItem.setData(x.toString(), new Point(x, y));
+							x++;
+						}
+						gridItem.setChecked(4, true);
+					}
+					y++;
+				}
+				return Status.OK_STATUS;
+			}
+		};
+		job.setPriority(Job.INTERACTIVE);
+		job.schedule();
+	}
+
+	// TODO
+	private void makeEditable(final Grid p_Grid, final List<String[]> p_Data)
+	{
+		final GridEditor editor = new GridEditor(p_Grid);
+		p_Grid.addMouseListener(new MouseAdapter()
+		{
+			@Override
+			public void mouseDown(final MouseEvent e)
+			{
+				final Control oldEditor = editor.getEditor();
+				if (oldEditor != null)
+				{
+					oldEditor.dispose();
+				}
+
+				final Point clickPoint = new Point(e.x, e.y);
+				final GridItem item = p_Grid.getItem(clickPoint);
+				final Point cell = p_Grid.getCell(clickPoint);
+				if (item == null || cell == null || p_Grid.getColumn(cell.x).getStyle() == SWT.CHECK)
+				{
+					return;
+				}
+
+				// The control that will be the editor must be a child of
+				// the Table
+				final Text newEditor = new Text(p_Grid, SWT.MULTI | SWT.BORDER
+						| SWT.WRAP);
+				newEditor.setText(item.getText(cell.x));
+				newEditor.setFocus();
+				newEditor.setSelection(newEditor.getText().length());
+				newEditor.addFocusListener(new FocusListener()
+				{
+					@Override
+					public void focusGained(final FocusEvent e)
+					{
+
+					}
+
+					@Override
+					public void focusLost(final FocusEvent e)
+					{
+						item.setText(cell.x, newEditor.getText());
+						final Point dataIndex = (Point) item
+								.getData(new Integer(cell.x).toString());
+						final String row[] = p_Data.get(dataIndex.y);
+						row[dataIndex.x] = newEditor.getText();
+						p_Data.set(dataIndex.y, row);
+						for (final String[] str : m_GridData)
+						{
+							for (final String s : str)
+							{
+								System.out.print(s + "\t");
+							}
+							System.out.println();
+						}
+						newEditor.dispose();
+					}
+				});
+				newEditor.addKeyListener(new KeyListener()
+				{
+					@Override
+					public void keyPressed(final KeyEvent e)
+					{
+						if (e.keyCode == 13)
+						{
+							item.setText(cell.x, newEditor.getText());
+							final Point dataIndex = (Point) item
+									.getData(new Integer(cell.x).toString());
+							final String row[] = p_Data.get(dataIndex.y);
+							row[dataIndex.x] = newEditor.getText();
+							p_Data.set(dataIndex.y, row);
+							for (final String[] str : m_GridData)
+							{
+								for (final String s : str)
+								{
+									System.out.print(s + "\t");
+								}
+								System.out.println();
+							}
+							newEditor.dispose();
+						}
+					}
+
+					@Override
+					public void keyReleased(final KeyEvent e)
+					{						
+					}
+				});
+				editor.setEditor(newEditor, item, cell.x);
+				editor.grabHorizontal = true;
+				editor.grabVertical = true;
+			}
+		});
+	}
+
+	public Boolean match(final String[] line, final String p_Chars)
+	{
+
+		for (final String col : line)
+		{
+			if (col.toLowerCase().indexOf(p_Chars.toLowerCase()) != -1)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private void moveUsernameColumn(final List<String> line)
 	{
 		final String username = line.get(line.size() - 1);
@@ -481,6 +558,39 @@ public class GradeCleanupView extends ViewPart
 			}
 		}
 	}
+
+	// public void showOutput(final List<String[]> p_Data)
+	// {
+	// final UIJob job = new UIJob("Append output")
+	// {
+	// @Override
+	// public IStatus runInUIThread(final IProgressMonitor monitor)
+	// {
+	// for (final GridItem item : m_OutputGrid.getItems())
+	// {
+	// item.dispose();
+	// }
+	// m_OutputGrid.layout(true, true);
+	//
+	// for (final String[] line : p_Data)
+	// {
+	// gridItem = new GridItem(m_OutputGrid, SWT.NONE);
+	//
+	// Integer i = 0;
+	// for (final String col : line)
+	// {
+	// gridItem.setText(i, col);
+	// gridItem.setData(i.toString(), col);
+	// // gridItem.s
+	// i++;
+	// }
+	// }
+	// return Status.OK_STATUS;
+	// }
+	// };
+	// job.setPriority(Job.INTERACTIVE);
+	// job.schedule();
+	// }
 
 	private void processGrades(final String source, final String destination,
 			final PersonContainer model) throws IOException
@@ -616,113 +726,28 @@ public class GradeCleanupView extends ViewPart
 	{
 	}
 
-//	public void showOutput(final List<String[]> p_Data)
-//	{
-//		final UIJob job = new UIJob("Append output")
-//		{
-//			@Override
-//			public IStatus runInUIThread(final IProgressMonitor monitor)
-//			{
-//				for (final GridItem item : m_OutputGrid.getItems())
-//				{
-//					item.dispose();
-//				}
-//				m_OutputGrid.layout(true, true);
-//
-//				for (final String[] line : p_Data)
-//				{
-//					gridItem = new GridItem(m_OutputGrid, SWT.NONE);
-//
-//					Integer i = 0;
-//					for (final String col : line)
-//					{
-//						gridItem.setText(i, col);
-//						gridItem.setData(i.toString(), col);
-//						// gridItem.s
-//						i++;
-//					}
-//				}
-//				return Status.OK_STATUS;
-//			}
-//		};
-//		job.setPriority(Job.INTERACTIVE);
-//		job.schedule();
-//	}
-
-	public Boolean match(String[] line, String p_Chars)
-	{
-		
-		for (final String col : line)
-		{
-			if (col.toLowerCase().indexOf(p_Chars.toLowerCase()) != -1)
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-	
-	public void grepOutput(final List<String[]> p_Data,
-			final String p_Chars)
-	{
-		final UIJob job = new UIJob("Append output")
-		{
-			@Override
-			public IStatus runInUIThread(final IProgressMonitor monitor)
-			{
-				for (final GridItem item : m_OutputGrid.getItems())
-				{
-					item.dispose();
-				}
-				m_OutputGrid.layout(true, true);
-				
-				Integer y = 0;
-				for (final String[] line : p_Data)
-				{
-					if (match(line, p_Chars))
-					{	// TODO
-						gridItem = new GridItem(m_OutputGrid, SWT.NONE);
-
-						Integer x = 0;
-						for (final String col : line)
-						{
-							gridItem.setText(x, col);
-							gridItem.setData(x.toString(), col);
-							// gridItem.s
-							x++;
-						}
-					}
-					y++;
-				}
-				return Status.OK_STATUS;
-			}
-		};
-		job.setPriority(Job.INTERACTIVE);
-		job.schedule();
-	}
-	
-//	public List<String[]> simpleGrep(final List<String[]> p_Data,
-//			final String p_Chars)
-//	{
-//		final List<String[]> data = new ArrayList<String[]>();
-//		for (final String[] line : p_Data)
-//		{
-//			boolean match = false;
-//			for (final String col : line)
-//			{
-//				if (col.toLowerCase().indexOf(p_Chars.toLowerCase()) != -1)
-//				{
-//					match = true;
-//					break;
-//				}
-//			}
-//
-//			if (match)
-//			{
-//				data.add(line);
-//			}
-//		}
-//
-//		return data;
-//	}
+	// public List<String[]> simpleGrep(final List<String[]> p_Data,
+	// final String p_Chars)
+	// {
+	// final List<String[]> data = new ArrayList<String[]>();
+	// for (final String[] line : p_Data)
+	// {
+	// boolean match = false;
+	// for (final String col : line)
+	// {
+	// if (col.toLowerCase().indexOf(p_Chars.toLowerCase()) != -1)
+	// {
+	// match = true;
+	// break;
+	// }
+	// }
+	//
+	// if (match)
+	// {
+	// data.add(line);
+	// }
+	// }
+	//
+	// return data;
+	// }
 }
