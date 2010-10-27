@@ -298,6 +298,26 @@ public class GradeCleanupView extends ViewPart
 						return;
 					}
 
+					try
+					{
+						loadGrades(m_GradeFileText.getText(), users);
+					}
+					catch (final Exception ex)
+					{
+						ex.printStackTrace();
+						Message.setError(ex.getMessage());
+						return;
+					}
+					m_GrepLabel.setVisible(true);
+					m_GrepText.setVisible(true);
+				}
+			});
+
+			m_SaveButton.addSelectionListener(new DefaultedSelectionListener()
+			{
+				@Override
+				public void widgetSelected(final SelectionEvent e)
+				{
 					final String savePath = m_DialogFactory.askForFile(
 							SWT.SAVE, getOutputFileExtensions(),
 							getOutputFileDescriptions(), "Save As",
@@ -307,10 +327,7 @@ public class GradeCleanupView extends ViewPart
 					{
 						try
 						{
-							loadGrades(m_GradeFileText.getText(), savePath,
-									users);
-							m_GrepLabel.setVisible(true);
-							m_GrepText.setVisible(true);
+							saveGrades(m_GridData, m_GridSelections, savePath);
 						}
 						catch (final Exception ex)
 						{
@@ -318,16 +335,6 @@ public class GradeCleanupView extends ViewPart
 							Message.setError(ex.getMessage());
 						}
 					}
-
-				}
-			});
-
-			m_SaveButton.addSelectionListener(new DefaultedSelectionListener()
-			{
-				@Override
-				public void widgetSelected(final SelectionEvent e)
-				{
-					Message.setInfo("TODO...");
 				}
 			});
 
@@ -340,7 +347,7 @@ public class GradeCleanupView extends ViewPart
 			m_OutputGrid.setColumnScrolling(true);
 
 			gridColumn_5 = new GridColumn(m_OutputGrid, SWT.CHECK);
-			gridColumn_5.setText("Save");
+			// gridColumn_5.setText("Save");
 			gridColumn_5.setWidth(40);
 
 			gridColumn_1 = new GridColumn(m_OutputGrid, SWT.NONE);
@@ -360,12 +367,7 @@ public class GradeCleanupView extends ViewPart
 			gridColumn_4.setWidth(80);
 
 			makeEditable(m_OutputGrid, m_GridData);
-			m_GridData.add(new String[] { "1", "2", "3", "4" });
-			m_GridData.add(new String[] { "1a", "2b", "3c", "4d" });
-			m_GridSelections.add(true);
-			m_GridSelections.add(true);
-
-			grepOutput(m_GridData, m_GridSelections, "");
+			grepOutput(m_GridData, m_GridSelections, m_GrepText.getText());
 		}
 	}
 
@@ -417,7 +419,6 @@ public class GradeCleanupView extends ViewPart
 		return new String[] { "*.csv" };
 	}
 
-	// TODO
 	public void grepOutput(final List<String[]> p_Data,
 			final List<Boolean> p_Selections, final String p_Chars)
 	{
@@ -447,6 +448,7 @@ public class GradeCleanupView extends ViewPart
 							{
 								gridItem.setChecked(m_CheckColumn,
 										m_GridSelections.get(y));
+								gridItem.setData("check", y);
 							}
 							else
 							{
@@ -465,18 +467,17 @@ public class GradeCleanupView extends ViewPart
 		job.schedule();
 	}
 
-	private void loadGrades(final String source, final String destination,
-			final PersonContainer model) throws IOException
+	private void loadGrades(final String p_GradesFile,
+			final PersonContainer p_RosterModel) throws IOException
 	{
+		m_GridData.clear();
+		m_GridSelections.clear();
 		clearOutput();
-		new File(destination).getParentFile().getAbsoluteFile().mkdir();
-		new File(destination).createNewFile();
 
-		final IAbstractReader reader = getReader(source);
-		final RawColumnReorderModel reorder = getReorderModel(source);
-		final CSVWriter writer = new CSVWriter(new PrintWriter(destination));
+		final IAbstractReader reader = getReader(p_GradesFile);
+		final RawColumnReorderModel reorder = getReorderModel(p_GradesFile);
 
-		reader.open(source);
+		reader.open(p_GradesFile);
 
 		// final Job job = new Job("Processing")
 		// {
@@ -501,7 +502,7 @@ public class GradeCleanupView extends ViewPart
 				final List<String> csvLine = new ArrayList<String>(
 						Arrays.asList(line.split(" ")));
 
-				final String username = model.getUsername(csvLine);
+				final String username = p_RosterModel.getUsername(csvLine);
 				csvLine.add(username);
 				if (reorder != null)
 				{
@@ -515,15 +516,13 @@ public class GradeCleanupView extends ViewPart
 				}
 				if (!username.isEmpty())
 				{
-					model.remove(username);
+					p_RosterModel.remove(username);
 				}
-				writer.writeNext(csvLine.toArray(new String[] {}));
 				m_GridData.add(csvLine.toArray(new String[] {}));
 				m_GridSelections.add(true);
 			}
-			for (final Person p : model.getContents())
+			for (final Person p : p_RosterModel.getContents())
 			{
-				writer.writeNext(p.toArray());
 				m_GridData.add(new String[] { p.getLastname(),
 						p.getFirstname(), p.getUsername(), "" });
 				m_GridSelections.add(false);
@@ -561,14 +560,13 @@ public class GradeCleanupView extends ViewPart
 		reader.close();
 		// try
 		// {
-		writer.close();
 		// }
 		// catch (final IOException e)
 		// {
 		// e.printStackTrace();
 		// }
-		grepOutput(m_GridData, m_GridSelections, "");
-		Message.setInfo("Saved output to '" + destination + "'");
+		grepOutput(m_GridData, m_GridSelections, m_GrepText.getText());
+		Message.setInfo("Files loaded.");
 		// }
 		//
 		// @Override
@@ -593,7 +591,6 @@ public class GradeCleanupView extends ViewPart
 
 	}
 
-	// TODO
 	private void makeEditable(final Grid p_Grid, final List<String[]> p_Data)
 	{
 		final GridEditor editor = new GridEditor(p_Grid);
@@ -619,7 +616,7 @@ public class GradeCleanupView extends ViewPart
 				// Handle check box
 				if (p_Grid.getColumn(cell.x).getStyle() == SWT.CHECK)
 				{
-					m_GridSelections.set(cell.y, item.getChecked(m_CheckColumn));
+					m_GridSelections.set((Integer) item.getData("check"), item.getChecked(m_CheckColumn));
 					return;
 				}
 
@@ -708,6 +705,54 @@ public class GradeCleanupView extends ViewPart
 		return false;
 	}
 
+	private void moveUsernameColumn(final List<String> line)
+	{
+		final String username = line.get(line.size() - 1);
+
+		for (int i = 0; i < line.size(); i++)
+		{
+			try
+			{
+				String col = line.get(i);
+				col = col.split(",")[0];
+				final Matcher m = Pattern.compile("^([A-Z])$").matcher(col);
+				if (m.find())
+				{
+					line.set(line.size() - 1, line.get(i + 1));
+					line.set(i + 1, username);
+					return;
+				}
+			}
+			catch (final Exception e)
+			{
+				m_GridData.add(new String[] { e.getMessage(), "", "", "" });
+				return;
+			}
+		}
+	}
+
+	private void saveGrades(final List<String[]> p_Data,
+			final List<Boolean> p_Selection, final String p_Path)
+			throws IOException
+	{
+		new File(p_Path).getParentFile().getAbsoluteFile().mkdir();
+		new File(p_Path).createNewFile();
+
+		final CSVWriter writer = new CSVWriter(new PrintWriter(p_Path));
+
+		Integer y = 0;
+		for (final String[] line : p_Data)
+		{
+			if (p_Selection.get(y))
+			{
+				writer.writeNext(line);
+			}
+			y++;
+		}
+		writer.close();
+		Message.setInfo("Saved output to '" + p_Path + "'");
+	}
+
 	// public void showOutput(final List<String[]> p_Data)
 	// {
 	// final UIJob job = new UIJob("Append output")
@@ -740,32 +785,6 @@ public class GradeCleanupView extends ViewPart
 	// job.setPriority(Job.INTERACTIVE);
 	// job.schedule();
 	// }
-
-	private void moveUsernameColumn(final List<String> line)
-	{
-		final String username = line.get(line.size() - 1);
-
-		for (int i = 0; i < line.size(); i++)
-		{
-			try
-			{
-				String col = line.get(i);
-				col = col.split(",")[0];
-				final Matcher m = Pattern.compile("^([A-Z])$").matcher(col);
-				if (m.find())
-				{
-					line.set(line.size() - 1, line.get(i + 1));
-					line.set(i + 1, username);
-					return;
-				}
-			}
-			catch (final Exception e)
-			{
-				m_GridData.add(new String[] { e.getMessage(), "", "", "" });
-				return;
-			}
-		}
-	}
 
 	/**
 	 * Passing the focus request to the viewer's control.
