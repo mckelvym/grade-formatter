@@ -23,7 +23,6 @@ public class RawGradeReader implements IAbstractReader
 	 */
 	public RawGradeReader()
 	{
-		// TODO Auto-generated constructor stub
 	}
 
 	private Boolean acceptLine(final String line)

@@ -30,10 +30,21 @@ public class RawColumnReorderModel
 	
 	public String formatLine(String line)
 	{
-		final Matcher m = Pattern.compile("^(\\d+) (\\d+) ([A-Z,.? ]+) (.+)").matcher(line);
+		Matcher m;
+		m = Pattern.compile("^(\\d+) (\\d+) ([A-Z.? ]+), ([A-Z]+) (.+) (\\d+\\.\\d+) (.+)").matcher(line);
 		if (m.find())
 		{
-			return m.group(1) + " " + m.group(2) + " " + m.group(4) + m.group(3);
+			return m.group(3) + " " + m.group(4) + " " + m.group(6);
+		}
+		m = Pattern.compile("^(\\d+) (\\d+) ([A-Z.? ]+) (.+) (\\d+\\.\\d+) (.+)$").matcher(line);
+		if (m.find())
+		{
+			return m.group(3) + " - " + m.group(5);
+		}
+		m = Pattern.compile("^(\\d+) (\\d+) ([A-Z0-9.? ]+), ([A-Z]+) (.+) (\\d+\\.\\d+) (.+)").matcher(line);
+		if (m.find())
+		{
+			return m.group(3) + " " + m.group(4) + " " + m.group(6);
 		}
 		return line;
 	}
