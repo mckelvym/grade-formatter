@@ -16,8 +16,6 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.apache.log4j.Logger;
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -154,15 +152,15 @@ public class GradeCleanupView extends ViewPart
 						@Override
 						public void widgetSelected(final SelectionEvent e)
 						{
-							 final String path = m_DialogFactory.askForFile(
-							 SWT.OPEN, getGradeFileExtensions(),
-							 getGradeFileDescriptions(),
-							 "Open Grade File");
-							
-							 if (path != null)
-							 {
-							 m_GradeFileText.setText(path);
-							 }
+							final String path = m_DialogFactory.askForFile(
+									SWT.OPEN, getGradeFileExtensions(),
+									getGradeFileDescriptions(),
+									"Open Grade File");
+
+							if (path != null)
+							{
+								m_GradeFileText.setText(path);
+							}
 						}
 					});
 
@@ -504,16 +502,23 @@ public class GradeCleanupView extends ViewPart
 
 				final String username = p_RosterModel.getUsername(csvLine);
 				csvLine.add(username);
-//				if (reorder != null && false)
-//				{
-//					moveUsernameColumn(csvLine);
-//				}
-//				else
-//				{
+				// if (reorder != null && false)
+				// {
+				// moveUsernameColumn(csvLine);
+				// }
+				// else
+				// {
+				try
+				{
 					final String tmp = csvLine.get(2);
 					csvLine.set(2, csvLine.get(3));
 					csvLine.set(3, tmp);
-//				}
+				}
+				catch (final Exception e)
+				{
+					log.warn("Couldn't swap columns: " + e.getMessage());
+				}
+				// }
 				if (!username.isEmpty())
 				{
 					p_RosterModel.remove(username);
@@ -707,31 +712,31 @@ public class GradeCleanupView extends ViewPart
 		return false;
 	}
 
-//	private void moveUsernameColumn(final List<String> line)
-//	{
-//		final String username = line.get(line.size() - 1);
-//
-//		for (int i = 0; i < line.size(); i++)
-//		{
-//			try
-//			{
-//				String col = line.get(i);
-//				col = col.split(",")[0];
-//				final Matcher m = Pattern.compile("^([A-Z])$").matcher(col);
-//				if (m.find())
-//				{
-//					line.set(line.size() - 1, line.get(i + 1));
-//					line.set(i + 1, username);
-//					return;
-//				}
-//			}
-//			catch (final Exception e)
-//			{
-//				m_GridData.add(new String[] { e.getMessage(), "", "", "" });
-//				return;
-//			}
-//		}
-//	}
+	// private void moveUsernameColumn(final List<String> line)
+	// {
+	// final String username = line.get(line.size() - 1);
+	//
+	// for (int i = 0; i < line.size(); i++)
+	// {
+	// try
+	// {
+	// String col = line.get(i);
+	// col = col.split(",")[0];
+	// final Matcher m = Pattern.compile("^([A-Z])$").matcher(col);
+	// if (m.find())
+	// {
+	// line.set(line.size() - 1, line.get(i + 1));
+	// line.set(i + 1, username);
+	// return;
+	// }
+	// }
+	// catch (final Exception e)
+	// {
+	// m_GridData.add(new String[] { e.getMessage(), "", "", "" });
+	// return;
+	// }
+	// }
+	// }
 
 	private void saveGrades(final List<String[]> p_Data,
 			final List<Boolean> p_Selection, final String p_Path)
@@ -839,45 +844,44 @@ public class GradeCleanupView extends ViewPart
 			{
 				line = reorder.formatLine(line);
 			}
-//			System.out.println(line);
-			
-			
-//			final List<String> csvLine = new ArrayList<String>(
-//					Arrays.asList(line.split(" ")));
-//
-//			final String username = p_RosterModel.getUsername(csvLine);
-//			csvLine.add(username);
-//			if (reorder != null)
-//			{
-//				moveUsernameColumn(csvLine);
-//			}
-//			else
-//			{
-//				final String tmp = csvLine.get(2);
-//				csvLine.set(2, csvLine.get(3));
-//				csvLine.set(3, tmp);
-//			}
-//			if (!username.isEmpty())
-//			{
-//				p_RosterModel.remove(username);
-//			}
-//
-//			String tmp = "";
-//			for (String item : csvLine)
-//			{
-//				if (tmp.isEmpty())
-//					tmp = item;
-//				else
-//					tmp += " - " + item;
-//			}
-//			log.debug(tmp);
+			// System.out.println(line);
+
+			// final List<String> csvLine = new ArrayList<String>(
+			// Arrays.asList(line.split(" ")));
+			//
+			// final String username = p_RosterModel.getUsername(csvLine);
+			// csvLine.add(username);
+			// if (reorder != null)
+			// {
+			// moveUsernameColumn(csvLine);
+			// }
+			// else
+			// {
+			// final String tmp = csvLine.get(2);
+			// csvLine.set(2, csvLine.get(3));
+			// csvLine.set(3, tmp);
+			// }
+			// if (!username.isEmpty())
+			// {
+			// p_RosterModel.remove(username);
+			// }
+			//
+			// String tmp = "";
+			// for (String item : csvLine)
+			// {
+			// if (tmp.isEmpty())
+			// tmp = item;
+			// else
+			// tmp += " - " + item;
+			// }
+			// log.debug(tmp);
 		}
-//		for (final Person p : p_RosterModel.getContents())
-//		{
-//			m_GridData.add(new String[] { p.getLastname(), p.getFirstname(),
-//					p.getUsername(), "" });
-//			m_GridSelections.add(false);
-//		}
+		// for (final Person p : p_RosterModel.getContents())
+		// {
+		// m_GridData.add(new String[] { p.getLastname(), p.getFirstname(),
+		// p.getUsername(), "" });
+		// m_GridSelections.add(false);
+		// }
 	}
 
 }
