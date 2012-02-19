@@ -6,6 +6,7 @@ package grade_formatter.presenters;
 import grade_formatter.models.Person;
 import grade_formatter.models.PersonCollection;
 import grade_formatter.models.TableData;
+import grade_formatter.util.ViewUtil;
 import grade_formatter.views.GradeCleanupView;
 import grade_formatter.views.IGradeCleanupView;
 
@@ -21,6 +22,7 @@ import java.util.List;
 
 import org.apache.log4j.Logger;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.FileDialog;
 
 import au.com.bytecode.opencsv.CSVReader;
 import au.com.bytecode.opencsv.CSVWriter;
@@ -53,7 +55,8 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 	public GradeCleanupPresenterModel(final GradeCleanupView p_View)
 	{
 		m_View = p_View;
-
+		m_Data = new ArrayList<TableData>();
+		m_Users = new PersonCollection();
 		m_View.addPropertyChangeListener(this);
 	}
 
@@ -213,14 +216,13 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 		else if (IGradeCleanupView.Events.OUTPUT_FILE_CLICKED.toString()
 				.equals(name))
 		{
-			final String filePath = m_View.showFilePrompt("Save as", SWT.OPEN,
-					INPUT_GRADE_FILE_NAMES, INPUT_GRADE_FILE_EXTENSIONS,
-					"uploadformat.csv");
+			final String filePath = m_View.showFilePrompt("Save as", SWT.SAVE,
+					OUTPUT_FILE_NAMES, OUTPUT_FILE_NAMES, null);
 			if (filePath != null)
 			{
 				try
 				{
-					// saveCSV(m_Data, m_Selections, filePath);
+					saveCSV(filePath);
 				}
 				catch (final Exception e)
 				{
@@ -279,23 +281,19 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 	// job.schedule();
 	// }
 
-	protected void saveCSV(final List<String[]> p_Data,
-			final List<Boolean> p_Selections, final String p_Path)
-			throws IOException
+	protected void saveCSV(final String p_Path) throws IOException
 	{
 		new File(p_Path).getParentFile().getAbsoluteFile().mkdir();
 		new File(p_Path).createNewFile();
 
 		final CSVWriter writer = new CSVWriter(new PrintWriter(p_Path));
 
-		Integer i = 0;
-		for (final String[] line : p_Data)
+		for (final TableData item : m_Data)
 		{
-			if (p_Selections.get(i))
+			if (item.isSelected())
 			{
-				writer.writeNext(line);
+				writer.writeNext(item.toArray());
 			}
-			i++;
 		}
 		writer.close();
 	}

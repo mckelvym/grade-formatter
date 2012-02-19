@@ -224,7 +224,7 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 		m_SaveButton = new Button(p_Parent, SWT.CENTER);
 		m_SaveButton.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, false,
 				false, 1, 1));
-		m_SaveButton.setText("Save");
+		m_SaveButton.setText("&Save");
 
 		m_BrowseGradeFileButton.addSelectionListener(new SelectionAdapter()
 		{

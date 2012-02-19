@@ -3,6 +3,8 @@
  */
 package grade_formatter.models;
 
+import org.apache.commons.lang.ArrayUtils;
+
 /**
  * @author mark
  * 
@@ -66,6 +68,13 @@ public class TableData
 	public void setSelected(final Boolean selected)
 	{
 		this.m_IsSelected = selected;
+	}
+
+	public String[] toArray()
+	{
+
+		String[] person = m_Person.toArray();
+		return (String[]) ArrayUtils.add(person, m_Grade);
 	}
 
 }
