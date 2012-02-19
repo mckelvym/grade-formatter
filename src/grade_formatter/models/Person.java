@@ -2,12 +2,13 @@ package grade_formatter.models;
 
 public class Person
 {
-	public String	Firstname;
-	public String	Lastname;
-	public String	Username;
+	public String	m_Firstname;
+	public String	m_Lastname;
+	public String	m_Username;
 
 	public Person()
 	{
+		this("", "", "");
 	}
 
 	/**
@@ -18,13 +19,15 @@ public class Person
 	 */
 	public Person(final String line[]) throws Exception
 	{
-		if (line.length != 3)
-		{
-			throw new Exception("Line does not have exactly 3 columns.");
-		}
-		Lastname = line[0];
-		Firstname = line[1];
-		Username = line[2];
+		this(line[0], line[1], line[2]);
+	}
+
+	public Person(final String p_Lastname, final String p_Firstname,
+			final String p_Username)
+	{
+		m_Firstname = p_Firstname.trim();
+		m_Lastname = p_Lastname.trim();
+		m_Username = p_Username.trim();
 	}
 
 	/**
@@ -32,7 +35,7 @@ public class Person
 	 */
 	public String getFirstname()
 	{
-		return Firstname;
+		return m_Firstname;
 	}
 
 	/**
@@ -40,7 +43,7 @@ public class Person
 	 */
 	public String getLastname()
 	{
-		return Lastname;
+		return m_Lastname;
 	}
 
 	/**
@@ -48,7 +51,7 @@ public class Person
 	 */
 	public String getUsername()
 	{
-		return Username;
+		return m_Username;
 	}
 
 	/**
@@ -57,7 +60,7 @@ public class Person
 	 */
 	public void setFirstname(final String firstname)
 	{
-		Firstname = firstname;
+		m_Firstname = firstname;
 	}
 
 	/**
@@ -66,7 +69,7 @@ public class Person
 	 */
 	public void setLastname(final String lastname)
 	{
-		Lastname = lastname;
+		m_Lastname = lastname;
 	}
 
 	/**
@@ -75,11 +78,11 @@ public class Person
 	 */
 	public void setUsername(final String username)
 	{
-		Username = username;
+		m_Username = username;
 	}
 
 	public String[] toArray()
 	{
-		return new String[] { Lastname, Firstname, Username };
+		return new String[] { m_Lastname, m_Firstname, m_Username };
 	}
 }

@@ -11,10 +11,15 @@ public class Activator extends AbstractUIPlugin
 {
 
 	// The shared instance
-	private static Activator	plugin;
+	private static Activator		plugin;
 
 	// The plug-in ID
-	public static final String	PLUGIN_ID	= "grade_formatter";	//$NON-NLS-1$
+	public static final String		PLUGIN_ID			= "grade_formatter";						//$NON-NLS-1$
+	private static final String		ICON_CHECKED_PATH	= "icons/16x16-checked.png";
+	private static final String		ICON_UNCHECKED_PATH	= "icons/16x16-unchecked.png";
+
+	public static ImageDescriptor	ICON_CHECKED		= getImageDescriptor(ICON_CHECKED_PATH);
+	public static ImageDescriptor	ICON_UNCHECKED		= getImageDescriptor(ICON_UNCHECKED_PATH);
 
 	/**
 	 * Returns the shared instance
@@ -48,7 +53,6 @@ public class Activator extends AbstractUIPlugin
 
 	/*
 	 * (non-Javadoc)
-	 * 
 	 * @see
 	 * org.eclipse.ui.plugin.AbstractUIPlugin#start(org.osgi.framework.BundleContext
 	 * )
@@ -62,7 +66,6 @@ public class Activator extends AbstractUIPlugin
 
 	/*
 	 * (non-Javadoc)
-	 * 
 	 * @see
 	 * org.eclipse.ui.plugin.AbstractUIPlugin#stop(org.osgi.framework.BundleContext
 	 * )

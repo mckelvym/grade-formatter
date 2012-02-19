@@ -1,110 +1,69 @@
 package grade_formatter.views;
 
-import grade_formatter.models.CSVGradeReader;
-import grade_formatter.models.IAbstractReader;
-import grade_formatter.models.Person;
-import grade_formatter.models.PersonContainer;
-import grade_formatter.models.RawColumnReorderModel;
-import grade_formatter.models.RawGradeReader;
-import grade_formatter.util.DefaultedSelectionListener;
-import grade_formatter.util.DialogFactory;
+import grade_formatter.models.TableData;
+import grade_formatter.presenters.GradeCleanupPresenterModel;
 import grade_formatter.util.Message;
+import grade_formatter.util.ViewUtil;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.util.ArrayList;
-import java.util.Arrays;
+import java.beans.PropertyChangeListener;
+import java.beans.PropertyChangeSupport;
 import java.util.List;
 
 import org.apache.log4j.Logger;
-import org.eclipse.core.runtime.IProgressMonitor;
-import org.eclipse.core.runtime.IStatus;
-import org.eclipse.core.runtime.Status;
-import org.eclipse.core.runtime.jobs.Job;
-import org.eclipse.nebula.widgets.grid.Grid;
-import org.eclipse.nebula.widgets.grid.GridColumn;
-import org.eclipse.nebula.widgets.grid.GridEditor;
-import org.eclipse.nebula.widgets.grid.GridItem;
+import org.eclipse.jface.viewers.ArrayContentProvider;
+import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.jface.viewers.TableViewerColumn;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.events.FocusEvent;
-import org.eclipse.swt.events.FocusListener;
-import org.eclipse.swt.events.KeyEvent;
-import org.eclipse.swt.events.KeyListener;
 import org.eclipse.swt.events.ModifyEvent;
 import org.eclipse.swt.events.ModifyListener;
-import org.eclipse.swt.events.MouseAdapter;
-import org.eclipse.swt.events.MouseEvent;
+import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
-import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.part.ViewPart;
-import org.eclipse.ui.progress.UIJob;
 
-import au.com.bytecode.opencsv.CSVWriter;
-
-public class GradeCleanupView extends ViewPart
+public class GradeCleanupView extends ViewPart implements ICommonView,
+		IGradeCleanupView
 {
-	public static final String		ID	= "grade_formatter.view";
+	public static final String				ID	= "grade_formatter.view";
+	private static final Logger				log	= Logger.getLogger(GradeCleanupView.class
+														.toString());
 
-	private GridColumn				gridColumn_1;
-	private GridColumn				gridColumn_2;
-	private GridColumn				gridColumn_3;
-	private GridColumn				gridColumn_4;
-	private GridColumn				gridColumn_5;
-	private GridItem				gridItem;
-	private final Logger			log	= Logger.getLogger(GradeCleanupView.class
-												.toString());
-	private Button					m_BrowseGradeFileButton;
-	private Button					m_BrowseRosterFileButton;
-	private final Integer			m_CheckColumn;
-	private DialogFactory			m_DialogFactory;
-	private Composite				m_GradeComposite;
-	private Text					m_GradeFileText;
-	private Button					m_GradeHelpButton;
-	private Label					m_GrepLabel;
-	private Text					m_GrepText;
-	private final List<String[]>	m_GridData;
-	private final List<Boolean>		m_GridSelections;
-	private Button					m_LoadButton;
-	private Composite				m_LoadSaveComposite;
-	private Grid					m_OutputGrid;
-	private Composite				m_RosterComposite;
-	private Text					m_RosterFileText;
-	private Button					m_RosterHelpButton;
-	private Button					m_SaveButton;
-	private Shell					m_Shell;
+	protected final PropertyChangeSupport	m_PropertyChangeSupport;
+	protected Button						m_BrowseGradeFileButton;
+	protected Text							m_GradeFileText;
+	protected Button						m_GradeHelpButton;
+
+	protected Button						m_BrowseRosterFileButton;
+	protected Text							m_RosterFileText;
+	protected Button						m_RosterHelpButton;
+
+	protected Label							m_SearchLabel;
+	protected Text							m_SearchText;
+
+	protected Composite						m_ButtonsComposite;
+	protected Button						m_LoadButton;
+
+	protected Table							m_Table;
+	protected TableViewer					m_TableViewer;
+
+	protected Button						m_SaveButton;
 
 	public GradeCleanupView()
 	{
-		m_GridData = new ArrayList<String[]>();
-		m_GridSelections = new ArrayList<Boolean>();
-		m_CheckColumn = 0;
+		m_PropertyChangeSupport = new PropertyChangeSupport(this);
+		new GradeCleanupPresenterModel(this);
 	}
 
-	public void clearOutput()
+	@Override
+	public void addPropertyChangeListener(final PropertyChangeListener listener)
 	{
-		// new UIJob("Clearing output")
-		// {
-		//
-		// @Override
-		// public IStatus runInUIThread(final IProgressMonitor monitor)
-		// {
-		for (final GridItem item : m_OutputGrid.getItems())
-		{
-			item.dispose();
-		}
-		m_OutputGrid.layout(true, true);
-		// return Status.OK_STATUS;
-		// }
-		// };
+		m_PropertyChangeSupport.addPropertyChangeListener(listener);
 	}
 
 	/**
@@ -112,686 +71,257 @@ public class GradeCleanupView extends ViewPart
 	 * it.
 	 */
 	@Override
-	public void createPartControl(final Composite parent)
+	public void createPartControl(final Composite p_Parent)
 	{
-		m_Shell = new Shell(parent.getShell(), SWT.DIALOG_TRIM);
-		m_DialogFactory = new DialogFactory(m_Shell, m_Shell.getText());
+		p_Parent.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+		p_Parent.setLayout(new GridLayout(1, false));
 
-		parent.setLayout(new GridLayout(3, false));
-		parent.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+		m_ButtonsComposite = new Composite(p_Parent, SWT.NONE);
+		m_ButtonsComposite.setLayout(new GridLayout(4, false));
+		m_ButtonsComposite.setLayoutData(new GridData(SWT.FILL, SWT.CENTER,
+				true, false, 1, 1));
+
+		final Label m_GradeLabel = new Label(m_ButtonsComposite, SWT.NONE);
+		m_GradeLabel.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, false,
+				false, 1, 1));
+		m_GradeLabel.setAlignment(SWT.RIGHT);
+		m_GradeLabel.setText("Grade File:");
+
+		m_GradeFileText = new Text(m_ButtonsComposite, SWT.BORDER);
+		m_GradeFileText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true,
+				false, 1, 1));
+
+		m_BrowseGradeFileButton = new Button(m_ButtonsComposite, SWT.PUSH);
+		m_BrowseGradeFileButton.setLayoutData(new GridData(SWT.FILL,
+				SWT.CENTER, false, false, 1, 1));
+		m_BrowseGradeFileButton.setText("&Browse");
+
+		m_GradeHelpButton = new Button(m_ButtonsComposite, SWT.NONE);
+		m_GradeHelpButton.setLayoutData(new GridData(SWT.FILL, SWT.CENTER,
+				false, false, 1, 1));
+		m_GradeHelpButton.setText("?");
+
+		final Label m_RosterLabel = new Label(m_ButtonsComposite, SWT.NONE);
+		m_RosterLabel.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, false,
+				false, 1, 1));
+		m_RosterLabel.setAlignment(SWT.RIGHT);
+		m_RosterLabel.setText("Roster File:");
+
+		m_RosterFileText = new Text(m_ButtonsComposite, SWT.BORDER);
+		m_RosterFileText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true,
+				false, 1, 1));
+
+		m_BrowseRosterFileButton = new Button(m_ButtonsComposite, SWT.NONE);
+		m_BrowseRosterFileButton.setLayoutData(new GridData(SWT.FILL,
+				SWT.CENTER, false, false, 1, 1));
+		m_BrowseRosterFileButton.setText("&Browse");
+
+		m_RosterHelpButton = new Button(m_ButtonsComposite, SWT.NONE);
+		m_RosterHelpButton.setLayoutData(new GridData(SWT.FILL, SWT.CENTER,
+				false, false, 1, 1));
+		m_RosterHelpButton.setText("?");
+
+		m_SearchLabel = new Label(m_ButtonsComposite, SWT.NONE);
+		m_SearchLabel.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, false,
+				false, 1, 1));
+		m_SearchLabel.setText("Filter Rows:");
+		m_SearchLabel.setVisible(false);
+
+		m_SearchText = new Text(m_ButtonsComposite, SWT.BORDER);
+		m_SearchText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true,
+				false, 1, 1));
+		m_SearchText.setVisible(false);
+
+		m_LoadButton = new Button(m_ButtonsComposite, SWT.PUSH);
+		m_LoadButton.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER, false,
+				false, 2, 1));
+		m_LoadButton.setText("&Load");
+
+		/**
+		 * Create the table with a viewer.
+		 */
+		final Composite m_TableComposite = new Composite(p_Parent, SWT.NONE);
+		m_TableComposite.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true,
+				true, 1, 1));
+		m_TableComposite.setLayout(new GridLayout(1, false));
+
+		m_TableViewer = new TableViewer(m_TableComposite, SWT.V_SCROLL
+				| SWT.BORDER | SWT.FULL_SELECTION);
+
+		m_Table = m_TableViewer.getTable();
+		m_Table.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+
+		/**
+		 * Setup the columns, their label providers, and the editors.
+		 */
 		{
-			{
-				final Label l = new Label(parent, SWT.NONE);
-				l.setAlignment(SWT.RIGHT);
-				l.setText("Grade File:");
+			final Integer checkColumnWidth = 20;
+			final Integer lastnameColumnWidth = 150;
+			final Integer firstnameColumnWidth = 150;
+			final Integer usernameColumnWidth = 150;
+			final Integer gradeColumnWidth = 80;
 
-				m_GradeFileText = new Text(parent, SWT.BORDER);
-				m_GradeFileText.setLayoutData(new GridData(SWT.FILL,
-						SWT.CENTER, true, false, 1, 1));
-			}
+			final TableViewerColumn enabledColumn = new TableViewerColumn(
+					m_TableViewer, SWT.NONE);
+			enabledColumn.getColumn().setText("");
+			enabledColumn.getColumn().setWidth(checkColumnWidth);
+			enabledColumn.getColumn().setResizable(true);
+			enabledColumn.getColumn().setMoveable(true);
+			enabledColumn
+					.setLabelProvider(new TableDataSelectedLabelProvider());
+			enabledColumn.setEditingSupport(new TableDataSelectedEditor(
+					m_TableViewer));
 
-			m_GradeComposite = new Composite(parent, SWT.NONE);
-			final GridLayout gl_m_GradeComposite = new GridLayout(2, false);
-			gl_m_GradeComposite.marginHeight = 0;
-			gl_m_GradeComposite.marginWidth = 0;
-			m_GradeComposite.setLayout(gl_m_GradeComposite);
-			m_GradeComposite.setLayoutData(new GridData(SWT.FILL, SWT.FILL,
-					false, false, 1, 1));
+			final TableViewerColumn lastnameColumn = new TableViewerColumn(
+					m_TableViewer, SWT.NONE);
+			lastnameColumn.getColumn().setText("Last Name");
+			lastnameColumn.getColumn().setWidth(lastnameColumnWidth);
+			lastnameColumn.getColumn().setResizable(true);
+			lastnameColumn.getColumn().setMoveable(true);
+			lastnameColumn
+					.setLabelProvider(new TableDataLastnameLabelProvider());
+			lastnameColumn.setEditingSupport(new TableDataLastnameEditor(
+					m_TableViewer));
 
-			m_BrowseGradeFileButton = new Button(m_GradeComposite, SWT.PUSH);
-			m_BrowseGradeFileButton.setLayoutData(new GridData(SWT.FILL,
-					SWT.CENTER, false, false, 1, 1));
-			m_BrowseGradeFileButton.setText("Browse");
+			final TableViewerColumn firstnameColumn = new TableViewerColumn(
+					m_TableViewer, SWT.NONE);
+			firstnameColumn.getColumn().setText("First Name");
+			firstnameColumn.getColumn().setWidth(firstnameColumnWidth);
+			firstnameColumn.getColumn().setResizable(true);
+			firstnameColumn.getColumn().setMoveable(true);
+			firstnameColumn
+					.setLabelProvider(new TableDataFirstnameLabelProvider());
+			firstnameColumn.setEditingSupport(new TableDataFirstnameEditor(
+					m_TableViewer));
 
-			m_GradeHelpButton = new Button(m_GradeComposite, SWT.NONE);
-			m_GradeHelpButton.setText("?");
+			final TableViewerColumn usernameColumn = new TableViewerColumn(
+					m_TableViewer, SWT.NONE);
+			usernameColumn.getColumn().setText("Username");
+			usernameColumn.getColumn().setWidth(usernameColumnWidth);
+			usernameColumn.getColumn().setResizable(true);
+			usernameColumn.getColumn().setMoveable(true);
+			usernameColumn
+					.setLabelProvider(new TableDataUsernameLabelProvider());
+			usernameColumn.setEditingSupport(new TableDataUsernameEditor(
+					m_TableViewer));
 
-			m_BrowseGradeFileButton
-					.addSelectionListener(new DefaultedSelectionListener()
-					{
-						@Override
-						public void widgetSelected(final SelectionEvent e)
-						{
-							final String path = m_DialogFactory.askForFile(
-									SWT.OPEN, getGradeFileExtensions(),
-									getGradeFileDescriptions(),
-									"Open Grade File");
-
-							if (path != null)
-							{
-								m_GradeFileText.setText(path);
-							}
-						}
-					});
-
-			m_GradeHelpButton
-					.addSelectionListener(new DefaultedSelectionListener()
-					{
-						@Override
-						public void widgetSelected(final SelectionEvent e)
-						{
-							Message.setInfo("This is a file that has the first line containing columns labeled: "
-									+ "'courseid','student_id','last_name','first_name','initial','code','examX'. "
-									+ "This is so that irrelevant columns can be ignored, such as courseid, "
-									+ "student_id, initial, and code.");
-						}
-					});
-
-			{
-				final Label l = new Label(parent, SWT.NONE);
-				l.setAlignment(SWT.RIGHT);
-				l.setText("Roster File:");
-
-				m_RosterFileText = new Text(parent, SWT.BORDER);
-				m_RosterFileText.setLayoutData(new GridData(SWT.FILL,
-						SWT.CENTER, true, false, 1, 1));
-			}
-
-			m_RosterComposite = new Composite(parent, SWT.NONE);
-			final GridLayout gl_m_RosterComposite = new GridLayout(3, false);
-			gl_m_RosterComposite.marginWidth = 0;
-			gl_m_RosterComposite.marginHeight = 0;
-			m_RosterComposite.setLayout(gl_m_RosterComposite);
-			m_RosterComposite.setLayoutData(new GridData(SWT.FILL, SWT.FILL,
-					false, false, 1, 1));
-
-			m_BrowseRosterFileButton = new Button(m_RosterComposite, SWT.NONE);
-			m_BrowseRosterFileButton.setText("Browse");
-
-			m_RosterHelpButton = new Button(m_RosterComposite, SWT.NONE);
-			m_RosterHelpButton.setText("?");
-			new Label(m_RosterComposite, SWT.NONE);
-
-			m_BrowseRosterFileButton
-					.addSelectionListener(new DefaultedSelectionListener()
-					{
-						@Override
-						public void widgetSelected(final SelectionEvent e)
-						{
-							final String path = m_DialogFactory
-									.askForFile(SWT.OPEN,
-											getRosterFileExtensions(),
-											getRosterFileDescriptions(),
-											"Open Roster File of Lastname, Firstname, Username");
-
-							if (path != null)
-							{
-								m_RosterFileText.setText(path);
-							}
-						}
-					});
-
-			m_RosterHelpButton
-					.addSelectionListener(new DefaultedSelectionListener()
-					{
-						@Override
-						public void widgetSelected(final SelectionEvent e)
-						{
-							Message.setInfo("This is a file that contains three columns: Lastname, Firstname, and Username. "
-									+ "This list will be used to match the lastname and firstname from the grades file to a username.");
-						}
-					});
-			m_GrepLabel = new Label(parent, SWT.NONE);
-			m_GrepLabel.setText("Filter Rows:");
-			m_GrepLabel.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER,
-					false, false, 1, 1));
-			m_GrepLabel.setVisible(false);
-
-			m_GrepText = new Text(parent, SWT.BORDER);
-			m_GrepText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true,
-					false, 1, 1));
-			m_GrepText.setVisible(false);
-			m_GrepText.addModifyListener(new ModifyListener()
-			{
-				@Override
-				public void modifyText(final ModifyEvent e)
-				{
-					grepOutput(m_GridData, m_GridSelections,
-							m_GrepText.getText());
-				}
-			});
-
-			m_LoadSaveComposite = new Composite(parent, SWT.NONE);
-			m_LoadSaveComposite.setLayoutData(new GridData(SWT.FILL, SWT.FILL,
-					false, false, 1, 1));
-			final GridLayout gl_m_LoadSaveComposite = new GridLayout(2, false);
-			gl_m_LoadSaveComposite.marginWidth = 0;
-			gl_m_LoadSaveComposite.marginHeight = 0;
-			m_LoadSaveComposite.setLayout(gl_m_LoadSaveComposite);
-
-			m_LoadButton = new Button(m_LoadSaveComposite, SWT.PUSH);
-			m_LoadButton.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER,
-					true, false, 1, 1));
-			m_LoadButton.setText("Load");
-
-			m_SaveButton = new Button(m_LoadSaveComposite, SWT.CENTER);
-			m_SaveButton.setLayoutData(new GridData(SWT.LEFT, SWT.CENTER, true,
-					false, 1, 1));
-			m_SaveButton.setText("Save");
-
-			m_LoadButton.addSelectionListener(new DefaultedSelectionListener()
-			{
-				@Override
-				public void widgetSelected(final SelectionEvent e)
-				{
-					if (m_GradeFileText.getText().isEmpty())
-					{
-						Message.setError("Input file required.");
-						return;
-					}
-					if (m_RosterFileText.getText().isEmpty())
-					{
-						Message.setError("Roster file required.");
-						return;
-					}
-					final PersonContainer users = new PersonContainer();
-
-					try
-					{
-						users.open(m_RosterFileText.getText());
-					}
-					catch (final Exception ex)
-					{
-						Message.setError(ex.getMessage());
-						return;
-					}
-
-					try
-					{
-						loadGrades(m_GradeFileText.getText(), users);
-					}
-					catch (final Exception ex)
-					{
-						ex.printStackTrace();
-						Message.setError(ex.getMessage());
-						return;
-					}
-					m_GrepLabel.setVisible(true);
-					m_GrepText.setVisible(true);
-				}
-			});
-
-			m_SaveButton.addSelectionListener(new DefaultedSelectionListener()
-			{
-				@Override
-				public void widgetSelected(final SelectionEvent e)
-				{
-					final String savePath = m_DialogFactory.askForFile(
-							SWT.SAVE, getOutputFileExtensions(),
-							getOutputFileDescriptions(), "Save As",
-							"uploadformat.csv");
-
-					if (savePath != null)
-					{
-						try
-						{
-							saveGrades(m_GridData, m_GridSelections, savePath);
-						}
-						catch (final Exception ex)
-						{
-							ex.printStackTrace();
-							Message.setError(ex.getMessage());
-						}
-					}
-				}
-			});
-
-			m_OutputGrid = new Grid(parent, SWT.BORDER | SWT.V_SCROLL);
-			m_OutputGrid.setLayoutData(new GridData(SWT.FILL, SWT.FILL, false,
-					true, 3, 1));
-			m_OutputGrid.setRowsResizeable(true);
-			m_OutputGrid.setHeaderVisible(true);
-			m_OutputGrid.setCellSelectionEnabled(true);
-			m_OutputGrid.setColumnScrolling(true);
-
-			gridColumn_5 = new GridColumn(m_OutputGrid, SWT.CHECK);
-			// gridColumn_5.setText("Save");
-			gridColumn_5.setWidth(40);
-
-			gridColumn_1 = new GridColumn(m_OutputGrid, SWT.NONE);
-			gridColumn_1.setText("Lastname");
-			gridColumn_1.setWidth(150);
-
-			gridColumn_2 = new GridColumn(m_OutputGrid, SWT.NONE);
-			gridColumn_2.setText("Firstname");
-			gridColumn_2.setWidth(150);
-
-			gridColumn_3 = new GridColumn(m_OutputGrid, SWT.NONE);
-			gridColumn_3.setText("Username");
-			gridColumn_3.setWidth(150);
-
-			gridColumn_4 = new GridColumn(m_OutputGrid, SWT.NONE);
-			gridColumn_4.setText("Grade");
-			gridColumn_4.setWidth(80);
-
-			makeEditable(m_OutputGrid, m_GridData);
-			grepOutput(m_GridData, m_GridSelections, m_GrepText.getText());
+			final TableViewerColumn gradeColumn = new TableViewerColumn(
+					m_TableViewer, SWT.NONE);
+			gradeColumn.getColumn().setText("Grade");
+			gradeColumn.getColumn().setWidth(gradeColumnWidth);
+			gradeColumn.getColumn().setResizable(true);
+			gradeColumn.getColumn().setMoveable(true);
+			gradeColumn.setLabelProvider(new TableDataGradeLabelProvider());
+			gradeColumn.setEditingSupport(new TableDataGradeEditor(
+					m_TableViewer));
 		}
-	}
 
-	public String[] getGradeFileDescriptions()
-	{
-		return new String[] { "CSV File (*.csv)", "Text File (*.txt)" };
-	}
+		m_Table.setHeaderVisible(true);
+		m_Table.setLinesVisible(true);
 
-	public String[] getGradeFileExtensions()
-	{
-		return new String[] { "*.csv", "*.txt" };
-	}
+		m_TableViewer.setContentProvider(ArrayContentProvider.getInstance());
 
-	public String[] getOutputFileDescriptions()
-	{
-		return new String[] { "CSV File (*.csv)" };
-	}
+		m_SaveButton = new Button(p_Parent, SWT.CENTER);
+		m_SaveButton.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, false,
+				false, 1, 1));
+		m_SaveButton.setText("Save");
 
-	public String[] getOutputFileExtensions()
-	{
-		return new String[] { "*.csv" };
-	}
-
-	private IAbstractReader getReader(final String fileName)
-	{
-		if (fileName.endsWith("csv"))
-		{
-			return new CSVGradeReader();
-		}
-		return new RawGradeReader();
-	}
-
-	private RawColumnReorderModel getReorderModel(final String fileName)
-	{
-		if (fileName.endsWith("csv"))
-		{
-			return null;
-		}
-		return new RawColumnReorderModel();
-	}
-
-	public String[] getRosterFileDescriptions()
-	{
-		return new String[] { "CSV File (*.csv)" };
-	}
-
-	public String[] getRosterFileExtensions()
-	{
-		return new String[] { "*.csv" };
-	}
-
-	public void grepOutput(final List<String[]> p_Data,
-			final List<Boolean> p_Selections, final String p_Chars)
-	{
-		final UIJob job = new UIJob("Append output")
+		m_BrowseGradeFileButton.addSelectionListener(new SelectionAdapter()
 		{
 			@Override
-			public IStatus runInUIThread(final IProgressMonitor monitor)
+			public void widgetSelected(final SelectionEvent e)
 			{
-				for (final GridItem item : m_OutputGrid.getItems())
-				{
-					item.dispose();
-				}
-				m_OutputGrid.layout(true, true);
-
-				Integer y = 0;
-				for (final String[] line : p_Data)
-				{
-					if (match(line, p_Chars))
-					{
-						gridItem = new GridItem(m_OutputGrid, SWT.NONE);
-
-						Integer x = 0;
-						// TODO CHECK line.length >= m_CheckColumn
-						for (Integer i = 0; i <= line.length; i++)
-						{
-							if (m_CheckColumn == i)
-							{
-								gridItem.setChecked(m_CheckColumn,
-										m_GridSelections.get(y));
-								gridItem.setData("check", y);
-							}
-							else
-							{
-								gridItem.setText(i, line[x]);
-								gridItem.setData(i.toString(), new Point(x, y));
-								x++;
-							}
-						}
-					}
-					y++;
-				}
-				return Status.OK_STATUS;
+				m_PropertyChangeSupport.firePropertyChange(
+						Events.INPUT_GRADE_FILE_CLICKED.toString(), null, null);
 			}
-		};
-		job.setPriority(Job.INTERACTIVE);
-		job.schedule();
-	}
+		});
 
-	private void loadGrades(final String p_GradesFile,
-			final PersonContainer p_RosterModel) throws IOException
-	{
-		m_GridData.clear();
-		m_GridSelections.clear();
-		clearOutput();
-
-		final IAbstractReader reader = getReader(p_GradesFile);
-		final RawColumnReorderModel reorder = getReorderModel(p_GradesFile);
-
-		reader.open(p_GradesFile);
-
-		// final Job job = new Job("Processing")
-		// {
-		//
-		// @Override
-		// protected IStatus run(final IProgressMonitor monitor)
-		// {
-		String line;
-		try
-		{
-			while ((line = reader.readLine()) != null)
-			{
-				// if (monitor.isCanceled())
-				// {
-				// return Status.CANCEL_STATUS;
-				// }
-				if (reorder != null)
-				{
-					line = reorder.formatLine(line);
-				}
-
-				final List<String> csvLine = new ArrayList<String>(
-						Arrays.asList(line.split(" ")));
-
-				final String username = p_RosterModel.getUsername(csvLine);
-				csvLine.add(username);
-				// if (reorder != null && false)
-				// {
-				// moveUsernameColumn(csvLine);
-				// }
-				// else
-				// {
-				try
-				{
-					final String tmp = csvLine.get(2);
-					csvLine.set(2, csvLine.get(3));
-					csvLine.set(3, tmp);
-				}
-				catch (final Exception e)
-				{
-					log.warn("Couldn't swap columns: " + e.getMessage());
-				}
-				// }
-				if (!username.isEmpty())
-				{
-					p_RosterModel.remove(username);
-				}
-
-				m_GridData.add(csvLine.toArray(new String[] {}));
-				m_GridSelections.add(true);
-			}
-			for (final Person p : p_RosterModel.getContents())
-			{
-				m_GridData.add(new String[] { p.getLastname(),
-						p.getFirstname(), p.getUsername(), "" });
-				m_GridSelections.add(false);
-			}
-		}
-		catch (final IOException e)
-		{
-			e.printStackTrace();
-			Message.setError(e.getMessage());
-			// return Status.CANCEL_STATUS;
-		}
-		//
-		// return Status.OK_STATUS;
-		// }
-		// };
-		// job.setPriority(Job.LONG);
-		// job.addJobChangeListener(new IJobChangeListener()
-		// {
-		//
-		// @Override
-		// public void aboutToRun(final IJobChangeEvent event)
-		// {
-		//
-		// }
-		//
-		// @Override
-		// public void awake(final IJobChangeEvent event)
-		// {
-		//
-		// }
-		//
-		// @Override
-		// public void done(final IJobChangeEvent event)
-		// {
-		reader.close();
-		// try
-		// {
-		// }
-		// catch (final IOException e)
-		// {
-		// e.printStackTrace();
-		// }
-		grepOutput(m_GridData, m_GridSelections, m_GrepText.getText());
-		Message.setInfo("Files loaded.");
-		// }
-		//
-		// @Override
-		// public void running(final IJobChangeEvent event)
-		// {
-		//
-		// }
-		//
-		// @Override
-		// public void scheduled(final IJobChangeEvent event)
-		// {
-		//
-		// }
-		//
-		// @Override
-		// public void sleeping(final IJobChangeEvent event)
-		// {
-		//
-		// }
-		// });
-		// job.schedule();
-
-	}
-
-	private void makeEditable(final Grid p_Grid, final List<String[]> p_Data)
-	{
-		final GridEditor editor = new GridEditor(p_Grid);
-		p_Grid.addMouseListener(new MouseAdapter()
+		m_GradeHelpButton.addSelectionListener(new SelectionAdapter()
 		{
 			@Override
-			public void mouseDown(final MouseEvent e)
+			public void widgetSelected(final SelectionEvent e)
 			{
-				final Control oldEditor = editor.getEditor();
-				if (oldEditor != null)
-				{
-					oldEditor.dispose();
-				}
+				Message.setInfo("This is a file that has the first line containing columns labeled: "
+						+ "'last_name','first_name','examX'.");
+			}
+		});
 
-				final Point clickPoint = new Point(e.x, e.y);
-				final GridItem item = p_Grid.getItem(clickPoint);
-				final Point cell = p_Grid.getCell(clickPoint);
-				if (item == null || cell == null)
-				{
-					return;
-				}
+		m_BrowseRosterFileButton.addSelectionListener(new SelectionAdapter()
+		{
+			@Override
+			public void widgetSelected(final SelectionEvent e)
+			{
+				m_PropertyChangeSupport.firePropertyChange(
+						Events.INPUT_ROSTER_FILE_CLICKED.toString(), null, null);
+			}
+		});
 
-				// Handle check box
-				if (p_Grid.getColumn(cell.x).getStyle() == SWT.CHECK)
-				{
-					m_GridSelections.set((Integer) item.getData("check"),
-							item.getChecked(m_CheckColumn));
-					return;
-				}
+		m_RosterHelpButton.addSelectionListener(new SelectionAdapter()
+		{
+			@Override
+			public void widgetSelected(final SelectionEvent e)
+			{
+				Message.setInfo("This is a file that contains three columns: Lastname, Firstname, and Username."
+						+ "This list will be used to match the lastname and firstname from the grades file to a username.");
+			}
+		});
 
-				// The control that will be the editor must be a child of
-				// the Table
-				final Text newEditor = new Text(p_Grid, SWT.MULTI | SWT.BORDER
-						| SWT.WRAP);
-				newEditor.setText(item.getText(cell.x));
-				newEditor.setFocus();
-				newEditor.setSelection(newEditor.getText().length());
-				newEditor.addFocusListener(new FocusListener()
-				{
-					@Override
-					public void focusGained(final FocusEvent e)
-					{
+		m_SearchText.addModifyListener(new ModifyListener()
+		{
+			@Override
+			public void modifyText(final ModifyEvent e)
+			{
+				m_PropertyChangeSupport.firePropertyChange(
+						Events.SEARCH_TYPED.toString(), null,
+						m_SearchText.getText());
+			}
+		});
 
-					}
+		m_LoadButton.addSelectionListener(new SelectionAdapter()
+		{
+			@Override
+			public void widgetSelected(final SelectionEvent e)
+			{
+				m_PropertyChangeSupport.firePropertyChange(
+						Events.LOAD_CLICKED.toString(), null, null);
+			}
+		});
 
-					@Override
-					public void focusLost(final FocusEvent e)
-					{
-						item.setText(cell.x, newEditor.getText());
-						final Point dataIndex = (Point) item
-								.getData(new Integer(cell.x).toString());
-						final String row[] = p_Data.get(dataIndex.y);
-						row[dataIndex.x] = newEditor.getText();
-						p_Data.set(dataIndex.y, row);
-						for (final String[] str : m_GridData)
-						{
-							for (final String s : str)
-							{
-								System.out.print(s + "\t");
-							}
-							System.out.println();
-						}
-						newEditor.dispose();
-					}
-				});
-				newEditor.addKeyListener(new KeyListener()
-				{
-					@Override
-					public void keyPressed(final KeyEvent e)
-					{
-						if (e.keyCode == 13)
-						{
-							item.setText(cell.x, newEditor.getText());
-							final Point dataIndex = (Point) item
-									.getData(new Integer(cell.x).toString());
-							final String row[] = p_Data.get(dataIndex.y);
-							row[dataIndex.x] = newEditor.getText();
-							p_Data.set(dataIndex.y, row);
-							for (final String[] str : m_GridData)
-							{
-								for (final String s : str)
-								{
-									System.out.print(s + "\t");
-								}
-								System.out.println();
-							}
-							newEditor.dispose();
-						}
-					}
-
-					@Override
-					public void keyReleased(final KeyEvent e)
-					{
-					}
-				});
-				editor.setEditor(newEditor, item, cell.x);
-				editor.grabHorizontal = true;
-				editor.grabVertical = true;
+		m_SaveButton.addSelectionListener(new SelectionAdapter()
+		{
+			@Override
+			public void widgetSelected(final SelectionEvent e)
+			{
+				m_PropertyChangeSupport.firePropertyChange(
+						Events.OUTPUT_FILE_CLICKED.toString(), null, null);
 			}
 		});
 	}
 
-	public Boolean match(final String[] line, final String p_Chars)
+	@Override
+	public String getGradeFile()
 	{
-
-		for (final String col : line)
-		{
-			if (col.toLowerCase().indexOf(p_Chars.toLowerCase()) != -1)
-			{
-				return true;
-			}
-		}
-		return false;
+		return m_GradeFileText.getText();
 	}
 
-	// private void moveUsernameColumn(final List<String> line)
-	// {
-	// final String username = line.get(line.size() - 1);
-	//
-	// for (int i = 0; i < line.size(); i++)
-	// {
-	// try
-	// {
-	// String col = line.get(i);
-	// col = col.split(",")[0];
-	// final Matcher m = Pattern.compile("^([A-Z])$").matcher(col);
-	// if (m.find())
-	// {
-	// line.set(line.size() - 1, line.get(i + 1));
-	// line.set(i + 1, username);
-	// return;
-	// }
-	// }
-	// catch (final Exception e)
-	// {
-	// m_GridData.add(new String[] { e.getMessage(), "", "", "" });
-	// return;
-	// }
-	// }
-	// }
-
-	private void saveGrades(final List<String[]> p_Data,
-			final List<Boolean> p_Selection, final String p_Path)
-			throws IOException
+	@Override
+	public String getRosterFile()
 	{
-		new File(p_Path).getParentFile().getAbsoluteFile().mkdir();
-		new File(p_Path).createNewFile();
-
-		final CSVWriter writer = new CSVWriter(new PrintWriter(p_Path));
-
-		Integer y = 0;
-		for (final String[] line : p_Data)
-		{
-			if (p_Selection.get(y))
-			{
-				writer.writeNext(line);
-			}
-			y++;
-		}
-		writer.close();
-		Message.setInfo("Saved output to '" + p_Path + "'");
+		return m_RosterFileText.getText();
 	}
 
-	// public void showOutput(final List<String[]> p_Data)
-	// {
-	// final UIJob job = new UIJob("Append output")
-	// {
-	// @Override
-	// public IStatus runInUIThread(final IProgressMonitor monitor)
-	// {
-	// for (final GridItem item : m_OutputGrid.getItems())
-	// {
-	// item.dispose();
-	// }
-	// m_OutputGrid.layout(true, true);
-	//
-	// for (final String[] line : p_Data)
-	// {
-	// gridItem = new GridItem(m_OutputGrid, SWT.NONE);
-	//
-	// Integer i = 0;
-	// for (final String col : line)
-	// {
-	// gridItem.setText(i, col);
-	// gridItem.setData(i.toString(), col);
-	// // gridItem.s
-	// i++;
-	// }
-	// }
-	// return Status.OK_STATUS;
-	// }
-	// };
-	// job.setPriority(Job.INTERACTIVE);
-	// job.schedule();
-	// }
+	@Override
+	public Boolean getSearchEnabled()
+	{
+		return m_SearchText.getVisible();
+	}
+
+	@Override
+	public void removePropertyChangeListener(
+			final PropertyChangeListener listener)
+	{
+		m_PropertyChangeSupport.removePropertyChangeListener(listener);
+	}
 
 	/**
 	 * Passing the focus request to the viewer's control.
@@ -801,87 +331,94 @@ public class GradeCleanupView extends ViewPart
 	{
 	}
 
-	// public List<String[]> simpleGrep(final List<String[]> p_Data,
-	// final String p_Chars)
-	// {
-	// final List<String[]> data = new ArrayList<String[]>();
-	// for (final String[] line : p_Data)
-	// {
-	// boolean match = false;
-	// for (final String col : line)
-	// {
-	// if (col.toLowerCase().indexOf(p_Chars.toLowerCase()) != -1)
-	// {
-	// match = true;
-	// break;
-	// }
-	// }
-	//
-	// if (match)
-	// {
-	// data.add(line);
-	// }
-	// }
-	//
-	// return data;
-	// }
-
-	public void test() throws Exception
+	/*
+	 * (non-Javadoc)
+	 * @see
+	 * grade_formatter.views.IGradeCleanupView#setGradeFile(java.lang.String)
+	 */
+	@Override
+	public void setGradeFile(final String p_FilePath)
 	{
-		final PersonContainer p_RosterModel = new PersonContainer();
-
-		p_RosterModel.open("/Users/mark/Documents/exam1-roster.csv");
-
-		final String p_GradesFile = "/Users/mark/Documents/exam1-grades.txt";
-		final IAbstractReader reader = getReader(p_GradesFile);
-		final RawColumnReorderModel reorder = getReorderModel(p_GradesFile);
-
-		reader.open(p_GradesFile);
-		String line;
-		while ((line = reader.readLine()) != null)
-		{
-			if (reorder != null)
-			{
-				line = reorder.formatLine(line);
-			}
-			// System.out.println(line);
-
-			// final List<String> csvLine = new ArrayList<String>(
-			// Arrays.asList(line.split(" ")));
-			//
-			// final String username = p_RosterModel.getUsername(csvLine);
-			// csvLine.add(username);
-			// if (reorder != null)
-			// {
-			// moveUsernameColumn(csvLine);
-			// }
-			// else
-			// {
-			// final String tmp = csvLine.get(2);
-			// csvLine.set(2, csvLine.get(3));
-			// csvLine.set(3, tmp);
-			// }
-			// if (!username.isEmpty())
-			// {
-			// p_RosterModel.remove(username);
-			// }
-			//
-			// String tmp = "";
-			// for (String item : csvLine)
-			// {
-			// if (tmp.isEmpty())
-			// tmp = item;
-			// else
-			// tmp += " - " + item;
-			// }
-			// log.debug(tmp);
-		}
-		// for (final Person p : p_RosterModel.getContents())
-		// {
-		// m_GridData.add(new String[] { p.getLastname(), p.getFirstname(),
-		// p.getUsername(), "" });
-		// m_GridSelections.add(false);
-		// }
+		m_GradeFileText.setText(p_FilePath);
 	}
 
+	@Override
+	public void setInput(final List<TableData> p_Input)
+	{
+		if (p_Input == null)
+		{
+			m_TableViewer.setInput(new TableData[0]);
+		}
+		else
+		{
+			m_TableViewer.setInput(p_Input.toArray(new TableData[0]));
+		}
+	}
+
+	/*
+	 * (non-Javadoc)
+	 * @see
+	 * grade_formatter.views.IGradeCleanupView#setRosterFile(java.lang.String)
+	 */
+	@Override
+	public void setRosterFile(final String p_FilePath)
+	{
+		m_RosterFileText.setText(p_FilePath);
+	}
+
+	@Override
+	public void setSearchEnabled(final Boolean p_Enabled)
+	{
+		m_SearchLabel.setVisible(p_Enabled);
+		m_SearchText.setVisible(p_Enabled);
+	}
+
+	@Override
+	public void showErrorDialog(final String p_Message)
+	{
+		ViewUtil.showErrorDialog(p_Message);
+	}
+
+	@Override
+	public String showFilePathPrompt(final String p_Title,
+			final String p_Message, final String p_FilterPath)
+	{
+		return ViewUtil.showFilePathPrompt(p_Title, p_Message, p_FilterPath);
+	}
+
+	@Override
+	public String showFilePrompt(final String p_Title, final int p_Style)
+	{
+		return ViewUtil.showFilePrompt(p_Title, p_Style);
+	}
+
+	@Override
+	public String showFilePrompt(final String p_Title, final int p_Style,
+			final String[] p_FilterNames, final String[] p_FilterExtensions,
+			final String p_FilterPath)
+	{
+		return ViewUtil.showFilePrompt(p_Title, p_Style, p_FilterNames,
+				p_FilterExtensions, p_FilterPath);
+	}
+
+	@Override
+	public void showInfoDialog(final String p_Message)
+	{
+		ViewUtil.showInfoDialog(p_Message);
+	}
+
+	@Override
+	public String[] showMultiFilePrompt(final String p_Title)
+	{
+		return ViewUtil.showMultiFilePrompt(p_Title);
+	}
+
+	@Override
+	public String[] showMultiFilePrompt(final String p_Title,
+			final String[] p_FilterNames, final String[] p_FilterExtensions,
+			final String p_FilterPath)
+	{
+		return ViewUtil.showMultiFilePrompt(p_Title, p_FilterNames,
+				p_FilterExtensions, p_FilterPath);
+	}
 }

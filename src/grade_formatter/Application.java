@@ -14,7 +14,6 @@ public class Application implements IApplication
 
 	/*
 	 * (non-Javadoc)
-	 * 
 	 * @see org.eclipse.equinox.app.IApplication#start(org.eclipse.equinox.app.
 	 * IApplicationContext)
 	 */
@@ -40,7 +39,6 @@ public class Application implements IApplication
 
 	/*
 	 * (non-Javadoc)
-	 * 
 	 * @see org.eclipse.equinox.app.IApplication#stop()
 	 */
 	@Override

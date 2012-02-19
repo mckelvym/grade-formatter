@@ -8,7 +8,7 @@ import java.util.List;
 
 import au.com.bytecode.opencsv.CSVReader;
 
-public class PersonContainer
+public class PersonCollection
 {
 	/**
 	 * Current person count
@@ -31,7 +31,7 @@ public class PersonContainer
 	 */
 	private final Hashtable<String, Integer>	m_UsernameToPerson;
 
-	public PersonContainer()
+	public PersonCollection()
 	{
 		m_LastnameFirstnameToPerson = new Hashtable<String, Integer>();
 		m_UsernameToPerson = new Hashtable<String, Integer>();
@@ -47,10 +47,12 @@ public class PersonContainer
 	 */
 	private void addPerson(final Person person, final int id)
 	{
-		if (person.getLastname().equals("Last Name") &&
-				person.getFirstname().equals("First Name") &&
-				person.getUsername().equals("Username"))
+		if (person.getLastname().equals("Last Name")
+				&& person.getFirstname().equals("First Name")
+				&& person.getUsername().equals("Username"))
+		{
 			return;
+		}
 		m_People.put(id, person);
 		m_LastnameFirstnameToPerson.put(
 				person.getLastname() + person.getFirstname(), id);
