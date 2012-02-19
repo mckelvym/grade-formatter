@@ -6,9 +6,9 @@ Bundle-Version: 1.0.0.qualifier
 Bundle-Activator: grade_formatter.Activator
 Require-Bundle: org.eclipse.ui,
  org.eclipse.core.runtime,
- au.com.opencsv;bundle-version="1.0.0"
+ au.com.opencsv;bundle-version="1.0.0",
+ org.apache.commons.lang
 Bundle-ActivationPolicy: lazy
 Bundle-RequiredExecutionEnvironment: JavaSE-1.6
 Bundle-ClassPath: lib/log4j-1.2.15.jar,
- .,
- lib/grid-1.0.0.jar
+ .

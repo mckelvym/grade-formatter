@@ -75,10 +75,10 @@
          point="org.eclipse.core.runtime.products">
       <product
             application="grade_formatter.application"
-            name="GradeFormatter">
+            name="Grade Formatter">
          <property
                name="appName"
-               value="GradeFormatter">
+               value="Grade Formatter">
          </property>
          <property
                name="aboutText"

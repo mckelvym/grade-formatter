@@ -18,7 +18,6 @@
 
    <windowImages/>
 
-
    <launcher name="GradeFormatter">
       <solaris/>
       <win useIco="false">
@@ -33,6 +32,7 @@
       <plugin id="au.com.opencsv"/>
       <plugin id="com.ibm.icu"/>
       <plugin id="grade_formatter"/>
+      <plugin id="org.apache.commons.lang"/>
       <plugin id="org.eclipse.core.commands"/>
       <plugin id="org.eclipse.core.contenttype"/>
       <plugin id="org.eclipse.core.databinding"/>
