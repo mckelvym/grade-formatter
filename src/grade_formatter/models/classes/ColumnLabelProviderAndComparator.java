@@ -1,7 +1,7 @@
 /**
  * 
  */
-package grade_formatter.models;
+package grade_formatter.models.classes;
 
 import java.util.Comparator;
 

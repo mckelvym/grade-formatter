@@ -1,20 +1,19 @@
-package grade_formatter.models;
+package grade_formatter.models.classes;
 
 /**
- * Shows the {@link Person#getLastname()} for a {@link TableData}.
+ * Shows the {@link Person#getFirstname()} for a {@link TableData}.
  * 
  * @author mckelvym
  * 
  */
-public class TableDataLastnameLabelProviderComparator extends
+public class TableDataFirstnameLabelProviderComparator extends
 		ColumnLabelProviderAndComparator<TableData>
 {
-
 	@Override
 	public int compare(final TableData o1, final TableData o2)
 	{
-		return o1.getPerson().getLastnameLower()
-				.compareTo(o2.getPerson().getLastnameLower());
+		return o1.getPerson().getFirstnameLower()
+				.compareTo(o2.getPerson().getFirstnameLower());
 	}
 
 	/*
@@ -28,7 +27,7 @@ public class TableDataLastnameLabelProviderComparator extends
 		if (p_Element instanceof TableData)
 		{
 			final TableData data = (TableData) p_Element;
-			return data.getPerson().getLastname();
+			return data.getPerson().getFirstname();
 		}
 		return super.getText(p_Element);
 	}

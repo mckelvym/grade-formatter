@@ -1,4 +1,4 @@
-package grade_formatter.models;
+package grade_formatter.models.classes;
 
 import java.io.FileReader;
 import java.io.IOException;

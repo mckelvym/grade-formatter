@@ -1,6 +1,6 @@
 package grade_formatter.presenters;
 
-import grade_formatter.models.TableData;
+import grade_formatter.models.classes.TableData;
 
 import org.eclipse.jface.viewers.CellEditor;
 import org.eclipse.jface.viewers.CheckboxCellEditor;

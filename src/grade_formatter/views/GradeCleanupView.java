@@ -1,15 +1,15 @@
 package grade_formatter.views;
 
-import grade_formatter.models.ColumnLabelProviderAndComparator;
-import grade_formatter.models.IViewerComparatorDynamic;
-import grade_formatter.models.Person;
-import grade_formatter.models.TableData;
-import grade_formatter.models.TableDataFirstnameLabelProviderComparator;
-import grade_formatter.models.TableDataGradeLabelProviderComparator;
-import grade_formatter.models.TableDataLastnameLabelProviderComparator;
-import grade_formatter.models.TableDataSelectedLabelProviderComparator;
-import grade_formatter.models.TableDataUsernameLabelProviderComparator;
-import grade_formatter.models.TableDataViewerComparator;
+import grade_formatter.models.classes.ColumnLabelProviderAndComparator;
+import grade_formatter.models.classes.Person;
+import grade_formatter.models.classes.TableData;
+import grade_formatter.models.classes.TableDataFirstnameLabelProviderComparator;
+import grade_formatter.models.classes.TableDataGradeLabelProviderComparator;
+import grade_formatter.models.classes.TableDataLastnameLabelProviderComparator;
+import grade_formatter.models.classes.TableDataSelectedLabelProviderComparator;
+import grade_formatter.models.classes.TableDataUsernameLabelProviderComparator;
+import grade_formatter.models.classes.TableDataViewerComparator;
+import grade_formatter.models.interfaces.IViewerComparatorDynamic;
 import grade_formatter.presenters.GradeCleanupPresenter;
 import grade_formatter.presenters.TableDataFirstnameEditor;
 import grade_formatter.presenters.TableDataGradeEditor;

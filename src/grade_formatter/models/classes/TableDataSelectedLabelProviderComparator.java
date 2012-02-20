@@ -1,8 +1,7 @@
-package grade_formatter.models;
+package grade_formatter.models.classes;
 
 import grade_formatter.Activator;
 
-import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.graphics.Image;
 
 /**

@@ -1,4 +1,6 @@
-package grade_formatter.models;
+package grade_formatter.models.classes;
+
+import grade_formatter.models.interfaces.IViewerComparatorDynamic;
 
 import java.util.Comparator;
 import java.util.Hashtable;

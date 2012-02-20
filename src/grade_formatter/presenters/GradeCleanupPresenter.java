@@ -4,9 +4,9 @@
 package grade_formatter.presenters;
 
 import grade_formatter.constants.IConstants;
-import grade_formatter.models.Person;
-import grade_formatter.models.PersonCollection;
-import grade_formatter.models.TableData;
+import grade_formatter.models.classes.Person;
+import grade_formatter.models.classes.PersonCollection;
+import grade_formatter.models.classes.TableData;
 import grade_formatter.views.GradeCleanupView;
 import grade_formatter.views.IGradeCleanupView;
 
@@ -32,14 +32,6 @@ import au.com.bytecode.opencsv.CSVWriter;
  */
 public class GradeCleanupPresenter implements PropertyChangeListener
 {
-	public class GradeCleanupModel
-	{
-		protected String	rosterFilePath;
-		protected String	gradesFilePath;
-		protected String	outputFilePath;
-
-	}
-
 	private static final Logger	log	= Logger.getLogger(GradeCleanupPresenter.class);
 	protected GradeCleanupView	m_View;
 	protected PersonCollection	m_Users;

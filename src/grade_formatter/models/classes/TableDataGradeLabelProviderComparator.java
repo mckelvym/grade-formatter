@@ -1,4 +1,4 @@
-package grade_formatter.models;
+package grade_formatter.models.classes;
 
 /**
  * Shows the {@link TableData#getGrade()} for a {@link TableData}.

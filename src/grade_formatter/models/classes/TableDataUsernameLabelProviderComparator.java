@@ -1,4 +1,4 @@
-package grade_formatter.models;
+package grade_formatter.models.classes;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.Color;

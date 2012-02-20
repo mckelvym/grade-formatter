@@ -1,6 +1,6 @@
 package grade_formatter.views;
 
-import grade_formatter.models.TableData;
+import grade_formatter.models.classes.TableData;
 
 import java.util.List;
 
