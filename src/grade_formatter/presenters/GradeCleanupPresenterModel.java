@@ -3,6 +3,7 @@
  */
 package grade_formatter.presenters;
 
+import grade_formatter.constants.IConstants;
 import grade_formatter.models.Person;
 import grade_formatter.models.PersonCollection;
 import grade_formatter.models.TableData;
@@ -31,21 +32,19 @@ import au.com.bytecode.opencsv.CSVWriter;
  */
 public class GradeCleanupPresenterModel implements PropertyChangeListener
 {
-	private static final Logger		log								= Logger.getLogger(GradeCleanupPresenterModel.class);
+	public class GradeCleanupModel
+	{
+		protected String	rosterFilePath;
+		protected String	gradesFilePath;
+		protected String	outputFilePath;
 
-	protected GradeCleanupView		m_View;
-	public static final String[]	OUTPUT_FILE_NAMES				= new String[] { "CSV File (*.csv)" };
-	public static final String[]	OUTPUT_FILE_EXTENSIONS			= new String[] { "*.csv" };
-	public static final String[]	INPUT_ROSTER_FILE_NAMES			= new String[] { "CSV File (*.csv)" };
-	public static final String[]	INPUT_ROSTER_FILE_EXTENSIONS	= new String[] { "*.csv" };
-	public static final String[]	INPUT_GRADE_FILE_NAMES			= new String[] {
-			"CSV File (*.csv)", "Text File (*.txt)"				};
+	}
 
-	public static final String[]	INPUT_GRADE_FILE_EXTENSIONS		= new String[] {
-			"*.csv", "*.txt"										};														;
+	private static final Logger	log	= Logger.getLogger(GradeCleanupPresenterModel.class);
+	protected GradeCleanupView	m_View;
+	protected PersonCollection	m_Users;
 
-	protected PersonCollection		m_Users;
-	protected List<TableData>		m_Data;
+	protected List<TableData>	m_Data;
 
 	/**
 	 * 
@@ -91,10 +90,9 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 				if (!username.isEmpty())
 				{
 					m_Users.remove(username);
-
-					m_Data.add(new TableData(new Person(line[0], line[1],
-							username), line[2], true));
 				}
+				m_Data.add(new TableData(
+						new Person(line[0], line[1], username), line[2], true));
 			}
 			for (final Person p : m_Users.getContents())
 			{
@@ -116,8 +114,8 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 				.equals(name))
 		{
 			final String filePath = m_View.showFilePrompt("Open Roster File",
-					SWT.OPEN, INPUT_ROSTER_FILE_NAMES,
-					INPUT_ROSTER_FILE_EXTENSIONS, null);
+					SWT.OPEN, IConstants.INPUT_ROSTER_FILE_NAMES,
+					IConstants.INPUT_ROSTER_FILE_EXTENSIONS, null);
 			if (filePath != null)
 			{
 				m_View.setRosterFile(filePath);
@@ -128,8 +126,8 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 				.equals(name))
 		{
 			final String filePath = m_View.showFilePrompt("Open Grade File",
-					SWT.OPEN, INPUT_GRADE_FILE_NAMES,
-					INPUT_GRADE_FILE_EXTENSIONS, null);
+					SWT.OPEN, IConstants.INPUT_GRADE_FILE_NAMES,
+					IConstants.INPUT_GRADE_FILE_EXTENSIONS, null);
 			if (filePath != null)
 			{
 				m_View.setGradeFile(filePath);
@@ -184,7 +182,8 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 		else if (IGradeCleanupView.Events.SAVE_CLICKED.toString().equals(name))
 		{
 			final String filePath = m_View.showFilePrompt("Save as", SWT.SAVE,
-					OUTPUT_FILE_NAMES, OUTPUT_FILE_NAMES, "uploadformat.csv"); // TODO
+					IConstants.OUTPUT_FILE_NAMES, IConstants.OUTPUT_FILE_NAMES,
+					"uploadformat.csv"); // TODO
 			if (filePath != null)
 			{
 				try
@@ -200,8 +199,8 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 		}
 	}
 
-	protected void saveCSV(List<TableData> p_OutputData, final String p_Path)
-			throws IOException
+	protected void saveCSV(final List<TableData> p_OutputData,
+			final String p_Path) throws IOException
 	{
 		new File(p_Path).getParentFile().getAbsoluteFile().mkdir();
 		new File(p_Path).createNewFile();
@@ -217,4 +216,5 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 		}
 		writer.close();
 	}
+
 }

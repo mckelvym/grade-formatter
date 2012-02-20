@@ -1,12 +1,15 @@
 package grade_formatter.views;
 
+import grade_formatter.models.ColumnLabelProviderAndComparator;
+import grade_formatter.models.IViewerComparatorDynamic;
 import grade_formatter.models.Person;
 import grade_formatter.models.TableData;
-import grade_formatter.models.TableDataFirstnameLabelProvider;
-import grade_formatter.models.TableDataGradeLabelProvider;
-import grade_formatter.models.TableDataLastnameLabelProvider;
-import grade_formatter.models.TableDataSelectedLabelProvider;
-import grade_formatter.models.TableDataUsernameLabelProvider;
+import grade_formatter.models.TableDataFirstnameLabelProviderComparator;
+import grade_formatter.models.TableDataGradeLabelProviderComparator;
+import grade_formatter.models.TableDataLastnameLabelProviderComparator;
+import grade_formatter.models.TableDataSelectedLabelProviderComparator;
+import grade_formatter.models.TableDataUsernameLabelProviderComparator;
+import grade_formatter.models.TableDataViewerComparator;
 import grade_formatter.presenters.GradeCleanupPresenterModel;
 import grade_formatter.presenters.TableDataFirstnameEditor;
 import grade_formatter.presenters.TableDataGradeEditor;
@@ -18,10 +21,12 @@ import grade_formatter.util.ViewUtil;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 
 import org.apache.log4j.Logger;
 import org.eclipse.jface.viewers.ArrayContentProvider;
+import org.eclipse.jface.viewers.EditingSupport;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TableViewerColumn;
 import org.eclipse.jface.viewers.Viewer;
@@ -163,76 +168,53 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 
 		m_Table = m_TableViewer.getTable();
 		m_Table.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+		final TableDataViewerComparator viewerComparator = new TableDataViewerComparator();
 
 		/**
 		 * Setup the columns, their label providers, and the editors.
 		 */
+		final Integer checkColumnWidth = 20;
+		final Integer lastnameColumnWidth = 150;
+		final Integer firstnameColumnWidth = 150;
+		final Integer usernameColumnWidth = 150;
+		final Integer gradeColumnWidth = 80;
+
+		try
 		{
-			final Integer checkColumnWidth = 20;
-			final Integer lastnameColumnWidth = 150;
-			final Integer firstnameColumnWidth = 150;
-			final Integer usernameColumnWidth = 150;
-			final Integer gradeColumnWidth = 80;
+			createTableViewerColumn(m_TableViewer, "", checkColumnWidth, true,
+					true, TableDataSelectedLabelProviderComparator.class,
+					viewerComparator, TableDataSelectedEditor.class);
 
-			final TableViewerColumn enabledColumn = new TableViewerColumn(
-					m_TableViewer, SWT.NONE);
-			enabledColumn.getColumn().setText("");
-			enabledColumn.getColumn().setWidth(checkColumnWidth);
-			enabledColumn.getColumn().setResizable(true);
-			enabledColumn.getColumn().setMoveable(true);
-			enabledColumn
-					.setLabelProvider(new TableDataSelectedLabelProvider());
-			enabledColumn.setEditingSupport(new TableDataSelectedEditor(
-					m_TableViewer));
+			createTableViewerColumn(m_TableViewer, "Last Name",
+					lastnameColumnWidth, true, true,
+					TableDataLastnameLabelProviderComparator.class,
+					viewerComparator, TableDataLastnameEditor.class);
 
-			final TableViewerColumn lastnameColumn = new TableViewerColumn(
-					m_TableViewer, SWT.NONE);
-			lastnameColumn.getColumn().setText("Last Name");
-			lastnameColumn.getColumn().setWidth(lastnameColumnWidth);
-			lastnameColumn.getColumn().setResizable(true);
-			lastnameColumn.getColumn().setMoveable(true);
-			lastnameColumn
-					.setLabelProvider(new TableDataLastnameLabelProvider());
-			lastnameColumn.setEditingSupport(new TableDataLastnameEditor(
-					m_TableViewer));
+			createTableViewerColumn(m_TableViewer, "First Name",
+					firstnameColumnWidth, true, true,
+					TableDataFirstnameLabelProviderComparator.class,
+					viewerComparator, TableDataFirstnameEditor.class);
 
-			final TableViewerColumn firstnameColumn = new TableViewerColumn(
-					m_TableViewer, SWT.NONE);
-			firstnameColumn.getColumn().setText("First Name");
-			firstnameColumn.getColumn().setWidth(firstnameColumnWidth);
-			firstnameColumn.getColumn().setResizable(true);
-			firstnameColumn.getColumn().setMoveable(true);
-			firstnameColumn
-					.setLabelProvider(new TableDataFirstnameLabelProvider());
-			firstnameColumn.setEditingSupport(new TableDataFirstnameEditor(
-					m_TableViewer));
+			createTableViewerColumn(m_TableViewer, "Username",
+					usernameColumnWidth, true, true,
+					TableDataUsernameLabelProviderComparator.class,
+					viewerComparator, TableDataUsernameEditor.class);
 
-			final TableViewerColumn usernameColumn = new TableViewerColumn(
-					m_TableViewer, SWT.NONE);
-			usernameColumn.getColumn().setText("Username");
-			usernameColumn.getColumn().setWidth(usernameColumnWidth);
-			usernameColumn.getColumn().setResizable(true);
-			usernameColumn.getColumn().setMoveable(true);
-			usernameColumn
-					.setLabelProvider(new TableDataUsernameLabelProvider());
-			usernameColumn.setEditingSupport(new TableDataUsernameEditor(
-					m_TableViewer));
-
-			final TableViewerColumn gradeColumn = new TableViewerColumn(
-					m_TableViewer, SWT.NONE);
-			gradeColumn.getColumn().setText("Grade");
-			gradeColumn.getColumn().setWidth(gradeColumnWidth);
-			gradeColumn.getColumn().setResizable(true);
-			gradeColumn.getColumn().setMoveable(true);
-			gradeColumn.setLabelProvider(new TableDataGradeLabelProvider());
-			gradeColumn.setEditingSupport(new TableDataGradeEditor(
-					m_TableViewer));
+			createTableViewerColumn(m_TableViewer, "Grade", gradeColumnWidth,
+					true, true, TableDataGradeLabelProviderComparator.class,
+					viewerComparator, TableDataGradeEditor.class);
+		}
+		catch (final Exception e)
+		{
+			log.error("Couldn't create table column.", e);
+			throw new RuntimeException(e);
 		}
 
 		m_Table.setHeaderVisible(true);
 		m_Table.setLinesVisible(true);
 
 		m_TableViewer.setContentProvider(ArrayContentProvider.getInstance());
+		m_TableViewer.setComparator(viewerComparator);
 		m_TableViewer.addFilter(new ViewerFilter()
 		{
 			@Override
@@ -342,6 +324,63 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 						Events.SAVE_CLICKED.toString(), null, null);
 			}
 		});
+	}
+
+	protected void createTableViewerColumn(
+			final TableViewer m_TableViewer,
+			final String p_Title,
+			final Integer p_Width,
+			final Boolean p_Resizeable,
+			final Boolean p_Moveable,
+			final Class<? extends ColumnLabelProviderAndComparator<TableData>> p_LabelProviderAndComparator,
+			final IViewerComparatorDynamic p_ViewerComparator,
+			final Class<? extends EditingSupport> p_EditingSupport)
+			throws InstantiationException, IllegalAccessException,
+			IllegalArgumentException, SecurityException,
+			InvocationTargetException, NoSuchMethodException
+	{
+		final TableViewerColumn viewerColumn = new TableViewerColumn(
+				m_TableViewer, SWT.NONE);
+		viewerColumn.getColumn().setText(p_Title);
+		viewerColumn.getColumn().setWidth(p_Width);
+		viewerColumn.getColumn().setResizable(p_Resizeable);
+		viewerColumn.getColumn().setMoveable(p_Moveable);
+
+		final ColumnLabelProviderAndComparator<TableData> labelProviderAndComparator = p_LabelProviderAndComparator
+				.newInstance();
+
+		viewerColumn.setLabelProvider(labelProviderAndComparator);
+		if (p_ViewerComparator != null)
+		{
+			p_ViewerComparator.getComparators().put(p_Title,
+					labelProviderAndComparator);
+			viewerColumn.getColumn().addSelectionListener(
+					new SelectionAdapter()
+					{
+
+						/*
+						 * (non-Javadoc)
+						 * @see
+						 * org.eclipse.swt.events.SelectionAdapter#widgetSelected
+						 * (org.eclipse.swt.events.SelectionEvent)
+						 */
+						@Override
+						public void widgetSelected(final SelectionEvent e)
+						{
+							p_ViewerComparator.setColumn(p_Title);
+							final int dir = p_ViewerComparator.getDirection();
+							m_TableViewer.getTable().setSortDirection(dir);
+							m_TableViewer.getTable().setSortColumn(
+									viewerColumn.getColumn());
+							m_TableViewer.refresh();
+						}
+					});
+		}
+		if (p_EditingSupport != null)
+		{
+			viewerColumn.setEditingSupport(p_EditingSupport.getConstructor(
+					TableViewer.class).newInstance(m_TableViewer));
+		}
 	}
 
 	@Override

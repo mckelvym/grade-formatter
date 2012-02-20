@@ -1,16 +1,22 @@
 package grade_formatter.models;
 
 
-import org.eclipse.jface.viewers.ColumnLabelProvider;
-
 /**
  * Shows the {@link Person#getFirstname()} for a {@link TableData}.
  * 
  * @author mckelvym
  * 
  */
-public class TableDataFirstnameLabelProvider extends ColumnLabelProvider
+public class TableDataFirstnameLabelProviderComparator extends
+		ColumnLabelProviderAndComparator<TableData>
 {
+	@Override
+	public int compare(final TableData o1, final TableData o2)
+	{
+		return o1.getPerson().getFirstnameLower()
+				.compareTo(o2.getPerson().getFirstnameLower());
+	}
+
 	/*
 	 * (non-Javadoc)
 	 * @see

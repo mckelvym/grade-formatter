@@ -8,7 +8,6 @@ public class Person
 
 	protected String	m_FirstnameLower;
 	protected String	m_LastnameLower;
-
 	protected String	m_UsernameLower;
 
 	public Person()

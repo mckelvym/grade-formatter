@@ -2,7 +2,6 @@ package grade_formatter.models;
 
 import grade_formatter.Activator;
 
-import org.eclipse.jface.viewers.ColumnLabelProvider;
 import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.graphics.Image;
 
@@ -13,15 +12,22 @@ import org.eclipse.swt.graphics.Image;
  * @author mckelvym
  * 
  */
-public class TableDataSelectedLabelProvider extends ColumnLabelProvider
+public class TableDataSelectedLabelProviderComparator extends
+		ColumnLabelProviderAndComparator<TableData>
 {
 	protected Image	m_CheckedImage;
 	protected Image	m_UncheckedImage;
 
-	public TableDataSelectedLabelProvider()
+	public TableDataSelectedLabelProviderComparator()
 	{
 		m_CheckedImage = Activator.ICON_CHECKED.createImage();
 		m_UncheckedImage = Activator.ICON_UNCHECKED.createImage();
+	}
+
+	@Override
+	public int compare(final TableData o1, final TableData o2)
+	{
+		return o1.isSelected().compareTo(o2.isSelected());
 	}
 
 	/*
