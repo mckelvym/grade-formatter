@@ -1,18 +1,17 @@
-package grade_formatter.views;
+package grade_formatter.models;
 
-import grade_formatter.models.Person;
-import grade_formatter.models.TableData;
 
 import org.eclipse.jface.viewers.ColumnLabelProvider;
 
 /**
- * Shows the {@link Person#getFirstname()} for a {@link TableData}.
+ * Shows the {@link TableData#getGrade()} for a {@link TableData}.
  * 
  * @author mckelvym
  * 
  */
-public class TableDataFirstnameLabelProvider extends ColumnLabelProvider
+public class TableDataGradeLabelProvider extends ColumnLabelProvider
 {
+
 	/*
 	 * (non-Javadoc)
 	 * @see
@@ -24,7 +23,7 @@ public class TableDataFirstnameLabelProvider extends ColumnLabelProvider
 		if (p_Element instanceof TableData)
 		{
 			final TableData data = (TableData) p_Element;
-			return data.getPerson().getFirstname();
+			return data.getGrade();
 		}
 		return super.getText(p_Element);
 	}

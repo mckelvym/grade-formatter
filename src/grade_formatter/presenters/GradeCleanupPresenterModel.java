@@ -189,7 +189,7 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 			{
 				try
 				{
-					saveCSV(filePath);
+					saveCSV(m_Data, filePath);
 				}
 				catch (final Exception e)
 				{
@@ -200,14 +200,15 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 		}
 	}
 
-	protected void saveCSV(final String p_Path) throws IOException
+	protected void saveCSV(List<TableData> p_OutputData, final String p_Path)
+			throws IOException
 	{
 		new File(p_Path).getParentFile().getAbsoluteFile().mkdir();
 		new File(p_Path).createNewFile();
 
 		final CSVWriter writer = new CSVWriter(new PrintWriter(p_Path));
 
-		for (final TableData item : m_Data)
+		for (final TableData item : p_OutputData)
 		{
 			if (item.isSelected())
 			{

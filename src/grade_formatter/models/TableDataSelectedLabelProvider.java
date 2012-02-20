@@ -1,7 +1,6 @@
-package grade_formatter.views;
+package grade_formatter.models;
 
 import grade_formatter.Activator;
-import grade_formatter.models.TableData;
 
 import org.eclipse.jface.viewers.ColumnLabelProvider;
 import org.eclipse.swt.graphics.Color;

@@ -1,5 +1,6 @@
-package grade_formatter.views;
+package grade_formatter.presenters;
 
+import grade_formatter.models.Person;
 import grade_formatter.models.TableData;
 
 import org.eclipse.jface.viewers.CellEditor;
@@ -8,20 +9,20 @@ import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TextCellEditor;
 
 /**
- * Allows the user to edit/set the field {@link TableData#setGrade(String)} for
+ * Allows the user to edit/set the field {@link Person#setLastname(String)} for
  * a {@link TableData}.
  * 
  * @author mckelvym
  * 
  */
-public class TableDataGradeEditor extends EditingSupport
+public class TableDataLastnameEditor extends EditingSupport
 {
 	protected TableViewer	m_Viewer;
 
 	/**
 	 * @param p_Viewer
 	 */
-	public TableDataGradeEditor(final TableViewer p_Viewer)
+	public TableDataLastnameEditor(final TableViewer p_Viewer)
 	{
 		super(p_Viewer);
 		m_Viewer = p_Viewer;
@@ -58,7 +59,7 @@ public class TableDataGradeEditor extends EditingSupport
 		if (p_Element instanceof TableData)
 		{
 			final TableData data = (TableData) p_Element;
-			return data.getGrade();
+			return data.getPerson().getLastname();
 		}
 		return null;
 	}
@@ -75,7 +76,7 @@ public class TableDataGradeEditor extends EditingSupport
 		if (p_Element instanceof TableData)
 		{
 			final TableData data = (TableData) p_Element;
-			data.setGrade(value);
+			data.getPerson().setLastname(value);
 		}
 		m_Viewer.refresh();
 	}

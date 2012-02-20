@@ -1,28 +1,28 @@
-package grade_formatter.views;
+package grade_formatter.presenters;
 
-import grade_formatter.models.Person;
 import grade_formatter.models.TableData;
 
 import org.eclipse.jface.viewers.CellEditor;
+import org.eclipse.jface.viewers.CheckboxCellEditor;
 import org.eclipse.jface.viewers.EditingSupport;
 import org.eclipse.jface.viewers.TableViewer;
-import org.eclipse.jface.viewers.TextCellEditor;
 
 /**
- * Allows the user to edit/set the field {@link Person#setUsername(String)} for
- * a {@link TableData}.
+ * Allows the user to edit/set the field {@link TableData#setSelected(Boolean)}
+ * for a {@link TableData}.
  * 
  * @author mckelvym
  * 
  */
-public class TableDataUsernameEditor extends EditingSupport
+public class TableDataSelectedEditor extends EditingSupport
 {
 	protected TableViewer	m_Viewer;
 
 	/**
 	 * @param p_Viewer
+	 * @param p_Counter
 	 */
-	public TableDataUsernameEditor(final TableViewer p_Viewer)
+	public TableDataSelectedEditor(final TableViewer p_Viewer)
 	{
 		super(p_Viewer);
 		m_Viewer = p_Viewer;
@@ -46,7 +46,7 @@ public class TableDataUsernameEditor extends EditingSupport
 	@Override
 	protected CellEditor getCellEditor(final Object p_Element)
 	{
-		return new TextCellEditor(m_Viewer.getTable());
+		return new CheckboxCellEditor(m_Viewer.getTable());
 	}
 
 	/*
@@ -59,7 +59,7 @@ public class TableDataUsernameEditor extends EditingSupport
 		if (p_Element instanceof TableData)
 		{
 			final TableData data = (TableData) p_Element;
-			return data.getPerson().getUsername();
+			return data.isSelected();
 		}
 		return null;
 	}
@@ -72,13 +72,12 @@ public class TableDataUsernameEditor extends EditingSupport
 	@Override
 	protected void setValue(final Object p_Element, final Object p_Value)
 	{
-		final String value = p_Value.toString();
+		final Boolean selected = Boolean.parseBoolean(p_Value.toString());
 		if (p_Element instanceof TableData)
 		{
 			final TableData data = (TableData) p_Element;
-			data.getPerson().setUsername(value);
+			data.setSelected(selected);
 		}
 		m_Viewer.refresh();
 	}
-
 }

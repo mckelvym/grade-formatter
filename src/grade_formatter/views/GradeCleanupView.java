@@ -2,7 +2,17 @@ package grade_formatter.views;
 
 import grade_formatter.models.Person;
 import grade_formatter.models.TableData;
+import grade_formatter.models.TableDataFirstnameLabelProvider;
+import grade_formatter.models.TableDataGradeLabelProvider;
+import grade_formatter.models.TableDataLastnameLabelProvider;
+import grade_formatter.models.TableDataSelectedLabelProvider;
+import grade_formatter.models.TableDataUsernameLabelProvider;
 import grade_formatter.presenters.GradeCleanupPresenterModel;
+import grade_formatter.presenters.TableDataFirstnameEditor;
+import grade_formatter.presenters.TableDataGradeEditor;
+import grade_formatter.presenters.TableDataLastnameEditor;
+import grade_formatter.presenters.TableDataSelectedEditor;
+import grade_formatter.presenters.TableDataUsernameEditor;
 import grade_formatter.util.Message;
 import grade_formatter.util.ViewUtil;
 

@@ -1,28 +1,27 @@
-package grade_formatter.views;
+package grade_formatter.presenters;
 
 import grade_formatter.models.TableData;
 
 import org.eclipse.jface.viewers.CellEditor;
-import org.eclipse.jface.viewers.CheckboxCellEditor;
 import org.eclipse.jface.viewers.EditingSupport;
 import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.jface.viewers.TextCellEditor;
 
 /**
- * Allows the user to edit/set the field {@link TableData#setSelected(Boolean)}
- * for a {@link TableData}.
+ * Allows the user to edit/set the field {@link TableData#setGrade(String)} for
+ * a {@link TableData}.
  * 
  * @author mckelvym
  * 
  */
-public class TableDataSelectedEditor extends EditingSupport
+public class TableDataGradeEditor extends EditingSupport
 {
 	protected TableViewer	m_Viewer;
 
 	/**
 	 * @param p_Viewer
-	 * @param p_Counter
 	 */
-	public TableDataSelectedEditor(final TableViewer p_Viewer)
+	public TableDataGradeEditor(final TableViewer p_Viewer)
 	{
 		super(p_Viewer);
 		m_Viewer = p_Viewer;
@@ -46,7 +45,7 @@ public class TableDataSelectedEditor extends EditingSupport
 	@Override
 	protected CellEditor getCellEditor(final Object p_Element)
 	{
-		return new CheckboxCellEditor(m_Viewer.getTable());
+		return new TextCellEditor(m_Viewer.getTable());
 	}
 
 	/*
@@ -59,7 +58,7 @@ public class TableDataSelectedEditor extends EditingSupport
 		if (p_Element instanceof TableData)
 		{
 			final TableData data = (TableData) p_Element;
-			return data.isSelected();
+			return data.getGrade();
 		}
 		return null;
 	}
@@ -72,12 +71,13 @@ public class TableDataSelectedEditor extends EditingSupport
 	@Override
 	protected void setValue(final Object p_Element, final Object p_Value)
 	{
-		final Boolean selected = Boolean.parseBoolean(p_Value.toString());
+		final String value = p_Value.toString();
 		if (p_Element instanceof TableData)
 		{
 			final TableData data = (TableData) p_Element;
-			data.setSelected(selected);
+			data.setGrade(value);
 		}
 		m_Viewer.refresh();
 	}
+
 }
