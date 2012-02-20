@@ -1,5 +1,6 @@
 package grade_formatter.views;
 
+import grade_formatter.models.Person;
 import grade_formatter.models.TableData;
 import grade_formatter.presenters.GradeCleanupPresenterModel;
 import grade_formatter.util.Message;
@@ -13,6 +14,8 @@ import org.apache.log4j.Logger;
 import org.eclipse.jface.viewers.ArrayContentProvider;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TableViewerColumn;
+import org.eclipse.jface.viewers.Viewer;
+import org.eclipse.jface.viewers.ViewerFilter;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.ModifyEvent;
 import org.eclipse.swt.events.ModifyListener;
@@ -124,7 +127,7 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 		m_SearchLabel = new Label(m_ButtonsComposite, SWT.NONE);
 		m_SearchLabel.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, false,
 				false, 1, 1));
-		m_SearchLabel.setText("Filter Rows:");
+		m_SearchLabel.setText("Search:");
 		m_SearchLabel.setVisible(false);
 
 		m_SearchText = new Text(m_ButtonsComposite, SWT.BORDER);
@@ -220,6 +223,41 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 		m_Table.setLinesVisible(true);
 
 		m_TableViewer.setContentProvider(ArrayContentProvider.getInstance());
+		m_TableViewer.addFilter(new ViewerFilter()
+		{
+			@Override
+			public boolean select(final Viewer p_Viewer,
+					final Object p_ParentElement, final Object p_Element)
+			{
+				if (p_Element instanceof TableData)
+				{
+					final TableData data = (TableData) p_Element;
+					final Person p = data.getPerson();
+					final String[] tokens = m_SearchText.getText()
+							.toLowerCase().split(" ");
+
+					Boolean match = false;
+					for (final String token : tokens)
+					{
+						if (p.getFirstnameLower().contains(token)
+								|| p.getLastnameLower().contains(token)
+								|| p.getUsernameLower().contains(token))
+						{
+							match = true;
+							continue;
+						}
+						else
+						{
+							match = false;
+							break;
+						}
+					}
+
+					return match;
+				}
+				return false;
+			}
+		});
 
 		m_SaveButton = new Button(p_Parent, SWT.CENTER);
 		m_SaveButton.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, false,
@@ -271,9 +309,7 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 			@Override
 			public void modifyText(final ModifyEvent e)
 			{
-				m_PropertyChangeSupport.firePropertyChange(
-						Events.SEARCH_TYPED.toString(), null,
-						m_SearchText.getText());
+				m_TableViewer.refresh();
 			}
 		});
 
@@ -293,7 +329,7 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 			public void widgetSelected(final SelectionEvent e)
 			{
 				m_PropertyChangeSupport.firePropertyChange(
-						Events.OUTPUT_FILE_CLICKED.toString(), null, null);
+						Events.SAVE_CLICKED.toString(), null, null);
 			}
 		});
 	}

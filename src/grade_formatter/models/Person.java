@@ -2,9 +2,14 @@ package grade_formatter.models;
 
 public class Person
 {
-	public String	m_Firstname;
-	public String	m_Lastname;
-	public String	m_Username;
+	protected String	m_Firstname;
+	protected String	m_Lastname;
+	protected String	m_Username;
+
+	protected String	m_FirstnameLower;
+	protected String	m_LastnameLower;
+
+	protected String	m_UsernameLower;
 
 	public Person()
 	{
@@ -28,6 +33,10 @@ public class Person
 		m_Firstname = p_Firstname.trim();
 		m_Lastname = p_Lastname.trim();
 		m_Username = p_Username.trim();
+
+		m_FirstnameLower = m_Firstname.toLowerCase();
+		m_LastnameLower = m_Lastname.toLowerCase();
+		m_UsernameLower = m_Username.toLowerCase();
 	}
 
 	/**
@@ -39,11 +48,27 @@ public class Person
 	}
 
 	/**
+	 * @return the m_FirstnameLower
+	 */
+	public String getFirstnameLower()
+	{
+		return m_FirstnameLower;
+	}
+
+	/**
 	 * @return the lastname
 	 */
 	public String getLastname()
 	{
 		return m_Lastname;
+	}
+
+	/**
+	 * @return the m_LastnameLower
+	 */
+	public String getLastnameLower()
+	{
+		return m_LastnameLower;
 	}
 
 	/**
@@ -55,30 +80,41 @@ public class Person
 	}
 
 	/**
-	 * @param firstname
+	 * @return the m_UsernameLower
+	 */
+	public String getUsernameLower()
+	{
+		return m_UsernameLower;
+	}
+
+	/**
+	 * @param p_Firstname
 	 *            the firstname to set
 	 */
-	public void setFirstname(final String firstname)
+	public void setFirstname(final String p_Firstname)
 	{
-		m_Firstname = firstname;
+		m_Firstname = p_Firstname.trim();
+		m_FirstnameLower = m_Firstname.toLowerCase();
 	}
 
 	/**
-	 * @param lastname
+	 * @param p_Lastname
 	 *            the lastname to set
 	 */
-	public void setLastname(final String lastname)
+	public void setLastname(final String p_Lastname)
 	{
-		m_Lastname = lastname;
+		m_Lastname = p_Lastname.trim();
+		m_LastnameLower = m_Lastname.toLowerCase();
 	}
 
 	/**
-	 * @param username
+	 * @param p_Username
 	 *            the username to set
 	 */
-	public void setUsername(final String username)
+	public void setUsername(final String p_Username)
 	{
-		m_Username = username;
+		m_Username = p_Username.trim();
+		m_UsernameLower = m_Username.toLowerCase();
 	}
 
 	public String[] toArray()

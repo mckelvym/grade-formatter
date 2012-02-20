@@ -73,8 +73,7 @@ public class TableData
 	public String[] toArray()
 	{
 
-		String[] person = m_Person.toArray();
+		final String[] person = m_Person.toArray();
 		return (String[]) ArrayUtils.add(person, m_Grade);
 	}
-
 }

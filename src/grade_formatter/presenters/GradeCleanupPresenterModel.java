@@ -6,7 +6,6 @@ package grade_formatter.presenters;
 import grade_formatter.models.Person;
 import grade_formatter.models.PersonCollection;
 import grade_formatter.models.TableData;
-import grade_formatter.util.ViewUtil;
 import grade_formatter.views.GradeCleanupView;
 import grade_formatter.views.IGradeCleanupView;
 
@@ -22,7 +21,6 @@ import java.util.List;
 
 import org.apache.log4j.Logger;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.widgets.FileDialog;
 
 import au.com.bytecode.opencsv.CSVReader;
 import au.com.bytecode.opencsv.CSVWriter;
@@ -109,32 +107,6 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 		}
 	}
 
-	// public Boolean match(final String[] line, final String p_Chars)
-	// {
-	//
-	// for (final String col : line)
-	// {
-	// if (col.toLowerCase().indexOf(p_Chars.toLowerCase()) != -1)
-	// {
-	// return true;
-	// }
-	// }
-	// return false;
-	// }
-
-	public Boolean match(final String[] line, final String p_Chars)
-	{
-
-		for (final String col : line)
-		{
-			if (col.toLowerCase().indexOf(p_Chars.toLowerCase()) != -1)
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
 	@Override
 	public void propertyChange(final PropertyChangeEvent evt)
 	{
@@ -209,15 +181,10 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 			}
 			m_View.setInput(m_Data);
 		}
-		else if (IGradeCleanupView.Events.SEARCH_TYPED.toString().equals(name))
-		{
-			// TODO
-		}
-		else if (IGradeCleanupView.Events.OUTPUT_FILE_CLICKED.toString()
-				.equals(name))
+		else if (IGradeCleanupView.Events.SAVE_CLICKED.toString().equals(name))
 		{
 			final String filePath = m_View.showFilePrompt("Save as", SWT.SAVE,
-					OUTPUT_FILE_NAMES, OUTPUT_FILE_NAMES, null);
+					OUTPUT_FILE_NAMES, OUTPUT_FILE_NAMES, "uploadformat.csv"); // TODO
 			if (filePath != null)
 			{
 				try
@@ -232,54 +199,6 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 			}
 		}
 	}
-
-	// public void grepOutput(final List<String[]> p_Data,
-	// final List<Boolean> p_Selections, final String p_Chars)
-	// {
-	// final UIJob job = new UIJob("Append output")
-	// {
-	// @Override
-	// public IStatus runInUIThread(final IProgressMonitor monitor)
-	// {
-	// for (final GridItem item : m_OutputGrid.getItems())
-	// {
-	// item.dispose();
-	// }
-	// m_OutputGrid.layout(true, true);
-	//
-	// Integer y = 0;
-	// for (final String[] line : p_Data)
-	// {
-	// if (match(line, p_Chars))
-	// {
-	// gridItem = new GridItem(m_OutputGrid, SWT.NONE);
-	//
-	// Integer x = 0;
-	// // TODO CHECK line.length >= m_CheckColumn
-	// for (Integer i = 0; i <= line.length; i++)
-	// {
-	// if (m_CheckColumn == i)
-	// {
-	// gridItem.setChecked(m_CheckColumn,
-	// m_GridSelections.get(y));
-	// gridItem.setData("check", y);
-	// }
-	// else
-	// {
-	// gridItem.setText(i, line[x]);
-	// gridItem.setData(i.toString(), new Point(x, y));
-	// x++;
-	// }
-	// }
-	// }
-	// y++;
-	// }
-	// return Status.OK_STATUS;
-	// }
-	// };
-	// job.setPriority(Job.INTERACTIVE);
-	// job.schedule();
-	// }
 
 	protected void saveCSV(final String p_Path) throws IOException
 	{

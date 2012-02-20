@@ -11,8 +11,7 @@ public interface IGradeCleanupView
 		INPUT_ROSTER_FILE_CLICKED,
 		INPUT_GRADE_FILE_CLICKED,
 		LOAD_CLICKED,
-		SEARCH_TYPED,
-		OUTPUT_FILE_CLICKED
+		SAVE_CLICKED
 	}
 
 	public abstract String getGradeFile();
