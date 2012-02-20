@@ -1,5 +1,6 @@
 package grade_formatter.models.classes;
 
+import grade_formatter.models.interfaces.IGradeEntry;
 import grade_formatter.models.interfaces.IViewerComparatorDynamic;
 
 import java.util.Comparator;
@@ -9,27 +10,27 @@ import org.eclipse.jface.viewers.Viewer;
 import org.eclipse.jface.viewers.ViewerComparator;
 import org.eclipse.swt.SWT;
 
-public class TableDataViewerComparator extends ViewerComparator implements
+public class GradeEntryViewerComparator extends ViewerComparator implements
 		IViewerComparatorDynamic
 {
 	protected String											m_PropertyIndex;
 	protected static final int									DESCENDING	= 1;
 	protected int												m_Direction	= DESCENDING;
 
-	protected final Hashtable<String, Comparator<TableData>>	m_Comparators;
+	protected final Hashtable<String, Comparator<IGradeEntry>>	m_Comparators;
 
-	public TableDataViewerComparator()
+	public GradeEntryViewerComparator()
 	{
 		m_PropertyIndex = null;
 		m_Direction = DESCENDING;
-		m_Comparators = new Hashtable<String, Comparator<TableData>>();
+		m_Comparators = new Hashtable<String, Comparator<IGradeEntry>>();
 	}
 
 	@Override
 	public int compare(final Viewer p_Viewer, final Object e1, final Object e2)
 	{
-		final TableData t1 = (TableData) e1;
-		final TableData t2 = (TableData) e2;
+		final IGradeEntry t1 = (IGradeEntry) e1;
+		final IGradeEntry t2 = (IGradeEntry) e2;
 
 		int rc = 0;
 
@@ -52,7 +53,7 @@ public class TableDataViewerComparator extends ViewerComparator implements
 	 * @see grade_formatter.models.IViewerComparatorSettable#getComparators()
 	 */
 	@Override
-	public Hashtable<String, Comparator<TableData>> getComparators()
+	public Hashtable<String, Comparator<IGradeEntry>> getComparators()
 	{
 		return m_Comparators;
 	}

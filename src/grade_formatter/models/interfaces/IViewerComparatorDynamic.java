@@ -1,7 +1,5 @@
 package grade_formatter.models.interfaces;
 
-import grade_formatter.models.classes.TableData;
-
 import java.util.Comparator;
 import java.util.Hashtable;
 
@@ -13,7 +11,7 @@ public interface IViewerComparatorDynamic
 	/**
 	 * @return the m_Comparators
 	 */
-	public abstract Hashtable<String, Comparator<TableData>> getComparators();
+	public abstract Hashtable<String, Comparator<IGradeEntry>> getComparators();
 
 	/**
 	 * 

@@ -1,21 +1,21 @@
 package grade_formatter.views;
 
 import grade_formatter.models.classes.ColumnLabelProviderAndComparator;
-import grade_formatter.models.classes.Person;
-import grade_formatter.models.classes.TableData;
-import grade_formatter.models.classes.TableDataFirstnameLabelProviderComparator;
-import grade_formatter.models.classes.TableDataGradeLabelProviderComparator;
-import grade_formatter.models.classes.TableDataLastnameLabelProviderComparator;
-import grade_formatter.models.classes.TableDataSelectedLabelProviderComparator;
-import grade_formatter.models.classes.TableDataUsernameLabelProviderComparator;
-import grade_formatter.models.classes.TableDataViewerComparator;
+import grade_formatter.models.classes.GradeCleanupModel;
+import grade_formatter.models.classes.GradeEntryFirstnameLabelProviderComparator;
+import grade_formatter.models.classes.GradeEntryGradeLabelProviderComparator;
+import grade_formatter.models.classes.GradeEntryLastnameLabelProviderComparator;
+import grade_formatter.models.classes.GradeEntrySelectedLabelProviderComparator;
+import grade_formatter.models.classes.GradeEntryUsernameLabelProviderComparator;
+import grade_formatter.models.classes.GradeEntryViewerComparator;
+import grade_formatter.models.interfaces.IGradeEntry;
 import grade_formatter.models.interfaces.IViewerComparatorDynamic;
 import grade_formatter.presenters.GradeCleanupPresenter;
-import grade_formatter.presenters.TableDataFirstnameEditor;
-import grade_formatter.presenters.TableDataGradeEditor;
-import grade_formatter.presenters.TableDataLastnameEditor;
-import grade_formatter.presenters.TableDataSelectedEditor;
-import grade_formatter.presenters.TableDataUsernameEditor;
+import grade_formatter.presenters.GradeEntryFirstnameEditor;
+import grade_formatter.presenters.GradeEntryGradeEditor;
+import grade_formatter.presenters.GradeEntryLastnameEditor;
+import grade_formatter.presenters.GradeEntrySelectedEditor;
+import grade_formatter.presenters.GradeEntryUsernameEditor;
 import grade_formatter.util.Message;
 import grade_formatter.util.ViewUtil;
 
@@ -32,10 +32,15 @@ import org.eclipse.jface.viewers.TableViewerColumn;
 import org.eclipse.jface.viewers.Viewer;
 import org.eclipse.jface.viewers.ViewerFilter;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.events.KeyAdapter;
+import org.eclipse.swt.events.KeyEvent;
 import org.eclipse.swt.events.ModifyEvent;
 import org.eclipse.swt.events.ModifyListener;
+import org.eclipse.swt.events.MouseAdapter;
+import org.eclipse.swt.events.MouseEvent;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
+import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
@@ -45,8 +50,7 @@ import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.part.ViewPart;
 
-public class GradeCleanupView extends ViewPart implements ICommonView,
-		IGradeCleanupView
+public class GradeCleanupView extends ViewPart implements IGradeCleanupView
 {
 	public static final String				ID	= "grade_formatter.view";
 	private static final Logger				log	= Logger.getLogger(GradeCleanupView.class
@@ -75,7 +79,7 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 	public GradeCleanupView()
 	{
 		m_PropertyChangeSupport = new PropertyChangeSupport(this);
-		new GradeCleanupPresenter(this);
+		new GradeCleanupPresenter(GradeCleanupModel.class, this);
 	}
 
 	@Override
@@ -168,7 +172,7 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 
 		m_Table = m_TableViewer.getTable();
 		m_Table.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-		final TableDataViewerComparator viewerComparator = new TableDataViewerComparator();
+		final GradeEntryViewerComparator viewerComparator = new GradeEntryViewerComparator();
 
 		/**
 		 * Setup the columns, their label providers, and the editors.
@@ -182,27 +186,27 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 		try
 		{
 			createTableViewerColumn(m_TableViewer, "", checkColumnWidth, true,
-					true, TableDataSelectedLabelProviderComparator.class,
-					viewerComparator, TableDataSelectedEditor.class);
+					true, GradeEntrySelectedLabelProviderComparator.class,
+					viewerComparator, GradeEntrySelectedEditor.class);
 
 			createTableViewerColumn(m_TableViewer, "Last Name",
 					lastnameColumnWidth, true, true,
-					TableDataLastnameLabelProviderComparator.class,
-					viewerComparator, TableDataLastnameEditor.class);
+					GradeEntryLastnameLabelProviderComparator.class,
+					viewerComparator, GradeEntryLastnameEditor.class);
 
 			createTableViewerColumn(m_TableViewer, "First Name",
 					firstnameColumnWidth, true, true,
-					TableDataFirstnameLabelProviderComparator.class,
-					viewerComparator, TableDataFirstnameEditor.class);
+					GradeEntryFirstnameLabelProviderComparator.class,
+					viewerComparator, GradeEntryFirstnameEditor.class);
 
 			createTableViewerColumn(m_TableViewer, "Username",
 					usernameColumnWidth, true, true,
-					TableDataUsernameLabelProviderComparator.class,
-					viewerComparator, TableDataUsernameEditor.class);
+					GradeEntryUsernameLabelProviderComparator.class,
+					viewerComparator, GradeEntryUsernameEditor.class);
 
 			createTableViewerColumn(m_TableViewer, "Grade", gradeColumnWidth,
-					true, true, TableDataGradeLabelProviderComparator.class,
-					viewerComparator, TableDataGradeEditor.class);
+					true, true, GradeEntryGradeLabelProviderComparator.class,
+					viewerComparator, GradeEntryGradeEditor.class);
 		}
 		catch (final Exception e)
 		{
@@ -221,19 +225,18 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 			public boolean select(final Viewer p_Viewer,
 					final Object p_ParentElement, final Object p_Element)
 			{
-				if (p_Element instanceof TableData)
+				if (p_Element instanceof IGradeEntry)
 				{
-					final TableData data = (TableData) p_Element;
-					final Person p = data.getPerson();
+					final IGradeEntry data = (IGradeEntry) p_Element;
 					final String[] tokens = m_SearchText.getText()
 							.toLowerCase().split(" ");
 
 					Boolean match = false;
 					for (final String token : tokens)
 					{
-						if (p.getFirstnameLower().contains(token)
-								|| p.getLastnameLower().contains(token)
-								|| p.getUsernameLower().contains(token))
+						if (data.getFirstnameLower().contains(token)
+								|| data.getLastnameLower().contains(token)
+								|| data.getUsernameLower().contains(token))
 						{
 							match = true;
 							continue;
@@ -256,6 +259,44 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 				false, 1, 1));
 		m_SaveButton.setText("&Save");
 
+		m_GradeFileText.addKeyListener(new KeyAdapter()
+		{
+
+			/*
+			 * (non-Javadoc)
+			 * @see
+			 * org.eclipse.swt.events.KeyAdapter#keyReleased(org.eclipse.swt
+			 * .events.KeyEvent)
+			 */
+			@Override
+			public void keyReleased(final KeyEvent e)
+			{
+				m_PropertyChangeSupport.firePropertyChange(
+						Events.INPUT_GRADE_FILE_EDITED.toString(), null, null);
+			}
+		});
+
+		m_GradeFileText.addMouseListener(new MouseAdapter()
+		{
+
+			/*
+			 * (non-Javadoc)
+			 * @see
+			 * org.eclipse.swt.events.MouseAdapter#mouseDown(org.eclipse.swt
+			 * .events.MouseEvent)
+			 */
+			@Override
+			public void mouseDown(final MouseEvent e)
+			{
+				if (m_GradeFileText.getText().isEmpty())
+				{
+					m_PropertyChangeSupport.firePropertyChange(
+							Events.INPUT_GRADE_FILE_CLICKED.toString(), null,
+							null);
+				}
+			}
+		});
+
 		m_BrowseGradeFileButton.addSelectionListener(new SelectionAdapter()
 		{
 			@Override
@@ -273,6 +314,44 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 			{
 				Message.setInfo("This is a file that has the first line containing columns labeled: "
 						+ "'last_name','first_name','examX'.");
+			}
+		});
+
+		m_RosterFileText.addKeyListener(new KeyAdapter()
+		{
+
+			/*
+			 * (non-Javadoc)
+			 * @see
+			 * org.eclipse.swt.events.KeyAdapter#keyReleased(org.eclipse.swt
+			 * .events.KeyEvent)
+			 */
+			@Override
+			public void keyReleased(final KeyEvent e)
+			{
+				m_PropertyChangeSupport.firePropertyChange(
+						Events.INPUT_ROSTER_FILE_EDITED.toString(), null, null);
+			}
+		});
+
+		m_RosterFileText.addMouseListener(new MouseAdapter()
+		{
+
+			/*
+			 * (non-Javadoc)
+			 * @see
+			 * org.eclipse.swt.events.MouseAdapter#mouseDown(org.eclipse.swt
+			 * .events.MouseEvent)
+			 */
+			@Override
+			public void mouseDown(final MouseEvent e)
+			{
+				if (m_RosterFileText.getText().isEmpty())
+				{
+					m_PropertyChangeSupport.firePropertyChange(
+							Events.INPUT_ROSTER_FILE_CLICKED.toString(), null,
+							null);
+				}
 			}
 		});
 
@@ -332,7 +411,7 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 			final Integer p_Width,
 			final Boolean p_Resizeable,
 			final Boolean p_Moveable,
-			final Class<? extends ColumnLabelProviderAndComparator<TableData>> p_LabelProviderAndComparator,
+			final Class<? extends ColumnLabelProviderAndComparator<IGradeEntry>> p_LabelProviderAndComparator,
 			final IViewerComparatorDynamic p_ViewerComparator,
 			final Class<? extends EditingSupport> p_EditingSupport)
 			throws InstantiationException, IllegalAccessException,
@@ -346,7 +425,7 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 		viewerColumn.getColumn().setResizable(p_Resizeable);
 		viewerColumn.getColumn().setMoveable(p_Moveable);
 
-		final ColumnLabelProviderAndComparator<TableData> labelProviderAndComparator = p_LabelProviderAndComparator
+		final ColumnLabelProviderAndComparator<IGradeEntry> labelProviderAndComparator = p_LabelProviderAndComparator
 				.newInstance();
 
 		viewerColumn.setLabelProvider(labelProviderAndComparator);
@@ -384,13 +463,13 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 	}
 
 	@Override
-	public String getGradeFile()
+	public String getGradeFilePath()
 	{
 		return m_GradeFileText.getText();
 	}
 
 	@Override
-	public String getRosterFile()
+	public String getRosterFilePath()
 	{
 		return m_RosterFileText.getText();
 	}
@@ -422,21 +501,30 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 	 * grade_formatter.views.IGradeCleanupView#setGradeFile(java.lang.String)
 	 */
 	@Override
-	public void setGradeFile(final String p_FilePath)
+	public void setGradeFilePath(final String p_FilePath)
 	{
+		final Point selection = m_GradeFileText.getSelection();
 		m_GradeFileText.setText(p_FilePath);
+		try
+		{
+			m_GradeFileText.setSelection(selection);
+		}
+		catch (final Exception e)
+		{
+			log.warn("Unable to update selection.", e);
+		}
 	}
 
 	@Override
-	public void setInput(final List<TableData> p_Input)
+	public void setInput(final List<IGradeEntry> p_Input)
 	{
 		if (p_Input == null)
 		{
-			m_TableViewer.setInput(new TableData[0]);
+			m_TableViewer.setInput(new IGradeEntry[0]);
 		}
 		else
 		{
-			m_TableViewer.setInput(p_Input.toArray(new TableData[0]));
+			m_TableViewer.setInput(p_Input.toArray(new IGradeEntry[0]));
 		}
 	}
 
@@ -446,9 +534,18 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 	 * grade_formatter.views.IGradeCleanupView#setRosterFile(java.lang.String)
 	 */
 	@Override
-	public void setRosterFile(final String p_FilePath)
+	public void setRosterFilePath(final String p_FilePath)
 	{
+		final Point selection = m_RosterFileText.getSelection();
 		m_RosterFileText.setText(p_FilePath);
+		try
+		{
+			m_RosterFileText.setSelection(selection);
+		}
+		catch (final Exception e)
+		{
+			log.warn("Unable to update selection.", e);
+		}
 	}
 
 	@Override

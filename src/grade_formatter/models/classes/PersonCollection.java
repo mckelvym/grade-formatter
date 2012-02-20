@@ -1,7 +1,7 @@
 package grade_formatter.models.classes;
 
-import java.io.FileReader;
-import java.io.IOException;
+import grade_formatter.models.interfaces.IStudent;
+
 import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.List;
@@ -21,7 +21,7 @@ public class PersonCollection
 	/**
 	 * Mapping from person ID key to a person
 	 */
-	private final Hashtable<Integer, Person>	m_People;
+	private final Hashtable<Integer, Student>	m_People;
 	/**
 	 * Reader for CSV input
 	 */
@@ -35,8 +35,13 @@ public class PersonCollection
 	{
 		m_LastnameFirstnameToPerson = new Hashtable<String, Integer>();
 		m_UsernameToPerson = new Hashtable<String, Integer>();
-		m_People = new Hashtable<Integer, Person>();
+		m_People = new Hashtable<Integer, Student>();
 		m_ID = 0;
+	}
+
+	public void addPerson(final Student person)
+	{
+		addPerson(person, m_ID++);
 	}
 
 	/**
@@ -45,7 +50,7 @@ public class PersonCollection
 	 * @param person
 	 * @param id
 	 */
-	private void addPerson(final Person person, final int id)
+	private void addPerson(final Student person, final int id)
 	{
 		if (person.getLastname().equals("Last Name")
 				&& person.getFirstname().equals("First Name")
@@ -53,6 +58,7 @@ public class PersonCollection
 		{
 			return;
 		}
+
 		m_People.put(id, person);
 		m_LastnameFirstnameToPerson.put(
 				person.getLastname() + person.getFirstname(), id);
@@ -76,11 +82,11 @@ public class PersonCollection
 	 * 
 	 * @return
 	 */
-	public List<Person> getContents()
+	public List<Student> getContents()
 	{
-		final List<Person> list = new ArrayList<Person>();
+		final List<Student> list = new ArrayList<Student>();
 
-		for (final Person p : m_People.values())
+		for (final Student p : m_People.values())
 		{
 			list.add(p);
 		}
@@ -95,7 +101,7 @@ public class PersonCollection
 	 * @param firstName
 	 * @return
 	 */
-	public Person getPerson(final String lastName, final String firstName)
+	public IStudent getPerson(final String lastName, final String firstName)
 	{
 		return m_People.get(m_LastnameFirstnameToPerson.get(lastName
 				+ firstName));
@@ -126,41 +132,41 @@ public class PersonCollection
 		return "";
 	}
 
-	/**
-	 * Open a csv file containing rows of Lastname, Firstname, Username
-	 * 
-	 * @param fileName
-	 * @throws Exception
-	 */
-	public void open(final String fileName) throws Exception
-	{
-		m_Reader = new CSVReader(new FileReader(fileName));
-		String line[];
-
-		while ((line = m_Reader.readNext()) != null)
-		{
-			if (line.length != 3)
-			{
-				String tmp = "";
-				for (final String s : line)
-				{
-					if (tmp.isEmpty())
-					{
-						tmp = s;
-					}
-					else
-					{
-						tmp += " " + s;
-					}
-				}
-				throw new IOException(
-						"Number of columns in line is not 3. Line is: " + tmp);
-			}
-
-			addPerson(new Person(line), m_ID);
-			m_ID++;
-		}
-	}
+	// /**
+	// * Open a csv file containing rows of Lastname, Firstname, Username
+	// *
+	// * @param fileName
+	// * @throws Exception
+	// */
+	// public void open(final String fileName) throws Exception
+	// {
+	// m_Reader = new CSVReader(new FileReader(fileName));
+	// String line[];
+	//
+	// while ((line = m_Reader.readNext()) != null)
+	// {
+	// if (line.length != 3)
+	// {
+	// String tmp = "";
+	// for (final String s : line)
+	// {
+	// if (tmp.isEmpty())
+	// {
+	// tmp = s;
+	// }
+	// else
+	// {
+	// tmp += " " + s;
+	// }
+	// }
+	// throw new IOException(
+	// "Number of columns in line is not 3. Line is: " + tmp);
+	// }
+	//
+	// addPerson(new Person(line), m_ID);
+	// m_ID++;
+	// }
+	// }
 
 	public void remove(final String username)
 	{
@@ -174,7 +180,7 @@ public class PersonCollection
 	{
 		if (m_People.containsKey(id))
 		{
-			final Person person = m_People.get(id);
+			final Student person = m_People.get(id);
 			m_UsernameToPerson.remove(person.getUsername());
 			m_LastnameFirstnameToPerson.remove(person.getLastname()
 					+ person.getFirstname());

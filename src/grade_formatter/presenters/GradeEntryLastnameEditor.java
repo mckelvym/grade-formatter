@@ -1,28 +1,28 @@
 package grade_formatter.presenters;
 
-import grade_formatter.models.classes.TableData;
+import grade_formatter.models.classes.Student;
+import grade_formatter.models.interfaces.IGradeEntry;
 
 import org.eclipse.jface.viewers.CellEditor;
-import org.eclipse.jface.viewers.CheckboxCellEditor;
 import org.eclipse.jface.viewers.EditingSupport;
 import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.jface.viewers.TextCellEditor;
 
 /**
- * Allows the user to edit/set the field {@link TableData#setSelected(Boolean)}
- * for a {@link TableData}.
+ * Allows the user to edit/set the field {@link Student#setLastname(String)} for
+ * a {@link IGradeEntry}.
  * 
  * @author mckelvym
  * 
  */
-public class TableDataSelectedEditor extends EditingSupport
+public class GradeEntryLastnameEditor extends EditingSupport
 {
 	protected TableViewer	m_Viewer;
 
 	/**
 	 * @param p_Viewer
-	 * @param p_Counter
 	 */
-	public TableDataSelectedEditor(final TableViewer p_Viewer)
+	public GradeEntryLastnameEditor(final TableViewer p_Viewer)
 	{
 		super(p_Viewer);
 		m_Viewer = p_Viewer;
@@ -46,7 +46,7 @@ public class TableDataSelectedEditor extends EditingSupport
 	@Override
 	protected CellEditor getCellEditor(final Object p_Element)
 	{
-		return new CheckboxCellEditor(m_Viewer.getTable());
+		return new TextCellEditor(m_Viewer.getTable());
 	}
 
 	/*
@@ -56,10 +56,10 @@ public class TableDataSelectedEditor extends EditingSupport
 	@Override
 	protected Object getValue(final Object p_Element)
 	{
-		if (p_Element instanceof TableData)
+		if (p_Element instanceof IGradeEntry)
 		{
-			final TableData data = (TableData) p_Element;
-			return data.isSelected();
+			final IGradeEntry data = (IGradeEntry) p_Element;
+			return data.getLastname();
 		}
 		return null;
 	}
@@ -72,12 +72,13 @@ public class TableDataSelectedEditor extends EditingSupport
 	@Override
 	protected void setValue(final Object p_Element, final Object p_Value)
 	{
-		final Boolean selected = Boolean.parseBoolean(p_Value.toString());
-		if (p_Element instanceof TableData)
+		final String value = p_Value.toString();
+		if (p_Element instanceof IGradeEntry)
 		{
-			final TableData data = (TableData) p_Element;
-			data.setSelected(selected);
+			final IGradeEntry data = (IGradeEntry) p_Element;
+			data.setLastname(value);
 		}
 		m_Viewer.refresh();
 	}
+
 }

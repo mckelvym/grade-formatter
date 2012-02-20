@@ -1,7 +1,7 @@
 package grade_formatter.presenters;
 
-import grade_formatter.models.classes.Person;
-import grade_formatter.models.classes.TableData;
+import grade_formatter.models.classes.Student;
+import grade_formatter.models.interfaces.IGradeEntry;
 
 import org.eclipse.jface.viewers.CellEditor;
 import org.eclipse.jface.viewers.EditingSupport;
@@ -9,20 +9,20 @@ import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TextCellEditor;
 
 /**
- * Allows the user to edit/set the field {@link Person#setLastname(String)} for
- * a {@link TableData}.
+ * Allows the user to edit/set the field {@link Student#setUsername(String)} for
+ * a {@link IGradeEntry}.
  * 
  * @author mckelvym
  * 
  */
-public class TableDataLastnameEditor extends EditingSupport
+public class GradeEntryUsernameEditor extends EditingSupport
 {
 	protected TableViewer	m_Viewer;
 
 	/**
 	 * @param p_Viewer
 	 */
-	public TableDataLastnameEditor(final TableViewer p_Viewer)
+	public GradeEntryUsernameEditor(final TableViewer p_Viewer)
 	{
 		super(p_Viewer);
 		m_Viewer = p_Viewer;
@@ -56,10 +56,10 @@ public class TableDataLastnameEditor extends EditingSupport
 	@Override
 	protected Object getValue(final Object p_Element)
 	{
-		if (p_Element instanceof TableData)
+		if (p_Element instanceof IGradeEntry)
 		{
-			final TableData data = (TableData) p_Element;
-			return data.getPerson().getLastname();
+			final IGradeEntry data = (IGradeEntry) p_Element;
+			return data.getUsername();
 		}
 		return null;
 	}
@@ -73,10 +73,10 @@ public class TableDataLastnameEditor extends EditingSupport
 	protected void setValue(final Object p_Element, final Object p_Value)
 	{
 		final String value = p_Value.toString();
-		if (p_Element instanceof TableData)
+		if (p_Element instanceof IGradeEntry)
 		{
-			final TableData data = (TableData) p_Element;
-			data.getPerson().setLastname(value);
+			final IGradeEntry data = (IGradeEntry) p_Element;
+			data.setUsername(value);
 		}
 		m_Viewer.refresh();
 	}

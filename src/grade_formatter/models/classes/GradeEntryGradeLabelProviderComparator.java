@@ -1,16 +1,18 @@
 package grade_formatter.models.classes;
 
+import grade_formatter.models.interfaces.IGradeEntry;
+
 /**
- * Shows the {@link TableData#getGrade()} for a {@link TableData}.
+ * Shows the {@link IGradeEntry#getGrade()} for a {@link IGradeEntry}.
  * 
  * @author mckelvym
  * 
  */
-public class TableDataGradeLabelProviderComparator extends
-		ColumnLabelProviderAndComparator<TableData>
+public class GradeEntryGradeLabelProviderComparator extends
+		ColumnLabelProviderAndComparator<IGradeEntry>
 {
 	@Override
-	public int compare(final TableData o1, final TableData o2)
+	public int compare(final IGradeEntry o1, final IGradeEntry o2)
 	{
 		return o1.getGrade().compareTo(o2.getGrade());
 	}
@@ -23,9 +25,9 @@ public class TableDataGradeLabelProviderComparator extends
 	@Override
 	public String getText(final Object p_Element)
 	{
-		if (p_Element instanceof TableData)
+		if (p_Element instanceof IGradeEntry)
 		{
-			final TableData data = (TableData) p_Element;
+			final IGradeEntry data = (IGradeEntry) p_Element;
 			return data.getGrade();
 		}
 		return super.getText(p_Element);

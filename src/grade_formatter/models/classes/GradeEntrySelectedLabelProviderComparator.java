@@ -1,30 +1,31 @@
 package grade_formatter.models.classes;
 
 import grade_formatter.Activator;
+import grade_formatter.models.interfaces.IGradeEntry;
 
 import org.eclipse.swt.graphics.Image;
 
 /**
- * Shows the {@link TableData#isSelected()} state via an image for a
- * {@link TableData}.
+ * Shows the {@link GradeEntry#isSelected()} state via an image for a
+ * {@link GradeEntry}.
  * 
  * @author mckelvym
  * 
  */
-public class TableDataSelectedLabelProviderComparator extends
-		ColumnLabelProviderAndComparator<TableData>
+public class GradeEntrySelectedLabelProviderComparator extends
+		ColumnLabelProviderAndComparator<IGradeEntry>
 {
 	protected Image	m_CheckedImage;
 	protected Image	m_UncheckedImage;
 
-	public TableDataSelectedLabelProviderComparator()
+	public GradeEntrySelectedLabelProviderComparator()
 	{
 		m_CheckedImage = Activator.ICON_CHECKED.createImage();
 		m_UncheckedImage = Activator.ICON_UNCHECKED.createImage();
 	}
 
 	@Override
-	public int compare(final TableData o1, final TableData o2)
+	public int compare(final IGradeEntry o1, final IGradeEntry o2)
 	{
 		return o1.isSelected().compareTo(o2.isSelected());
 	}
@@ -37,9 +38,9 @@ public class TableDataSelectedLabelProviderComparator extends
 	@Override
 	public Image getImage(final Object p_Element)
 	{
-		if (p_Element instanceof TableData)
+		if (p_Element instanceof IGradeEntry)
 		{
-			final TableData data = (TableData) p_Element;
+			final IGradeEntry data = (IGradeEntry) p_Element;
 			if (data.isSelected())
 			{
 				return m_CheckedImage;
@@ -57,9 +58,9 @@ public class TableDataSelectedLabelProviderComparator extends
 	@Override
 	public String getText(final Object p_Element)
 	{
-		if (p_Element instanceof TableData)
+		if (p_Element instanceof IGradeEntry)
 		{
-			final TableData data = (TableData) p_Element;
+			final IGradeEntry data = (IGradeEntry) p_Element;
 			return data.isSelected().toString();
 		}
 		return super.getText(p_Element);

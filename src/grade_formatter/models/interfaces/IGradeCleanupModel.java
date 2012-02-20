@@ -1,7 +1,15 @@
 package grade_formatter.models.interfaces;
 
-public interface IGradeCleanupModel
+import grade_formatter.util.IEventThrower;
+
+import java.util.List;
+
+public interface IGradeCleanupModel extends IEventThrower
 {
+
+	public abstract List<IGradeEntry> getGradeEntries();
+
+	public abstract List<IGrade> getGrades();
 
 	/**
 	 * @return the gradesFilePath
@@ -13,10 +21,21 @@ public interface IGradeCleanupModel
 	 */
 	public abstract String getOutputFilePath();
 
+	public abstract List<IStudent> getRoster();
+
 	/**
 	 * @return the rosterFilePath
 	 */
 	public abstract String getRosterFilePath();
+
+	/**
+	 * @return the searchEnabled
+	 */
+	public abstract Boolean getSearchEnabled();
+
+	public abstract void setGradeEntries(List<IGradeEntry> p_GradeEntries);
+
+	public abstract void setGrades(List<IGrade> p_Grades);
 
 	/**
 	 * @param gradesFilePath
@@ -30,10 +49,18 @@ public interface IGradeCleanupModel
 	 */
 	public abstract void setOutputFilePath(final String outputFilePath);
 
+	public abstract void setRoster(List<IStudent> p_People);
+
 	/**
 	 * @param rosterFilePath
 	 *            the rosterFilePath to set
 	 */
 	public abstract void setRosterFilePath(final String rosterFilePath);
+
+	/**
+	 * @param searchEnabled
+	 *            the searchEnabled to set
+	 */
+	public abstract void setSearchEnabled(Boolean searchEnabled);
 
 }
