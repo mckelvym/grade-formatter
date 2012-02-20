@@ -13,13 +13,15 @@ import grade_formatter.models.interfaces.IStudent;
  */
 public class GradeEntry extends Person implements IGradeEntry
 {
-	protected Boolean	m_IsSelected;
+	protected Boolean		m_IsSelected;
 
-	protected String	m_Username;
+	protected String		m_Username;
 
-	protected String	m_UsernameLower;
+	protected String		m_UsernameLower;
 
-	protected String	m_Grade;
+	protected String		m_Grade;
+
+	protected Confidence	m_Confidence;
 
 	public GradeEntry(final IGrade p_FromGrade, final Boolean p_Selected)
 	{
@@ -28,6 +30,7 @@ public class GradeEntry extends Person implements IGradeEntry
 		m_UsernameLower = "";
 		m_IsSelected = p_Selected;
 		m_Grade = p_FromGrade.getGrade();
+		m_Confidence = Confidence.IGNORE;
 	}
 
 	/**
@@ -41,6 +44,13 @@ public class GradeEntry extends Person implements IGradeEntry
 		m_UsernameLower = p_FromStudent.getUsernameLower();
 		m_IsSelected = p_Selected;
 		m_Grade = p_Grade;
+		m_Confidence = Confidence.IGNORE;
+	}
+
+	@Override
+	public Confidence getConfidence()
+	{
+		return m_Confidence;
 	}
 
 	/**
@@ -73,6 +83,12 @@ public class GradeEntry extends Person implements IGradeEntry
 	public Boolean isSelected()
 	{
 		return m_IsSelected;
+	}
+
+	@Override
+	public void setConfidence(final Confidence p_Confidence)
+	{
+		m_Confidence = p_Confidence;
 	}
 
 	/**

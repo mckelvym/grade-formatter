@@ -29,10 +29,10 @@ public class ApplicationWorkbenchWindowAdvisor extends WorkbenchWindowAdvisor
 	{
 		final IWorkbenchWindowConfigurer configurer = getWindowConfigurer();
 		ApplicationWorkbenchWindowAdvisor.configurer = configurer;
-		configurer.setInitialSize(new Point(600, 500));
+		configurer.setInitialSize(new Point(600, 800));
 		configurer.setShowCoolBar(false);
 		configurer.setShowStatusLine(true);
-		configurer.setShowProgressIndicator(true);
+		configurer.setShowProgressIndicator(false);
 		configurer.setTitle("Grade Formatter");
 	}
 }

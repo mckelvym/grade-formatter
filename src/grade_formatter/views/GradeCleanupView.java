@@ -75,6 +75,8 @@ public class GradeCleanupView extends ViewPart implements IGradeCleanupView
 	protected TableViewer					m_TableViewer;
 
 	protected Button						m_SaveButton;
+	private Composite						m_BottomComposite;
+	private Text							m_LogText;
 
 	public GradeCleanupView()
 	{
@@ -88,6 +90,12 @@ public class GradeCleanupView extends ViewPart implements IGradeCleanupView
 		m_PropertyChangeSupport.addPropertyChangeListener(listener);
 	}
 
+	@Override
+	public void appendLog(final String p_Text)
+	{
+		m_LogText.append(p_Text + "\n");
+	}
+
 	/**
 	 * This is a callback that will allow us to create the viewer and initialize
 	 * it.
@@ -99,7 +107,9 @@ public class GradeCleanupView extends ViewPart implements IGradeCleanupView
 		p_Parent.setLayout(new GridLayout(1, false));
 
 		m_ButtonsComposite = new Composite(p_Parent, SWT.NONE);
-		m_ButtonsComposite.setLayout(new GridLayout(4, false));
+		final GridLayout gl_m_ButtonsComposite = new GridLayout(4, false);
+		gl_m_ButtonsComposite.marginHeight = 0;
+		m_ButtonsComposite.setLayout(gl_m_ButtonsComposite);
 		m_ButtonsComposite.setLayoutData(new GridData(SWT.FILL, SWT.CENTER,
 				true, false, 1, 1));
 
@@ -155,9 +165,10 @@ public class GradeCleanupView extends ViewPart implements IGradeCleanupView
 		m_SearchText.setVisible(false);
 
 		m_LoadButton = new Button(m_ButtonsComposite, SWT.PUSH);
-		m_LoadButton.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER, false,
-				false, 2, 1));
+		m_LoadButton.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, false,
+				false, 1, 1));
 		m_LoadButton.setText("&Load");
+		new Label(m_ButtonsComposite, SWT.NONE);
 
 		/**
 		 * Create the table with a viewer.
@@ -165,7 +176,9 @@ public class GradeCleanupView extends ViewPart implements IGradeCleanupView
 		final Composite m_TableComposite = new Composite(p_Parent, SWT.NONE);
 		m_TableComposite.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true,
 				true, 1, 1));
-		m_TableComposite.setLayout(new GridLayout(1, false));
+		final GridLayout gl_m_TableComposite = new GridLayout(1, false);
+		gl_m_TableComposite.marginHeight = 0;
+		m_TableComposite.setLayout(gl_m_TableComposite);
 
 		m_TableViewer = new TableViewer(m_TableComposite, SWT.V_SCROLL
 				| SWT.BORDER | SWT.FULL_SELECTION);
@@ -254,10 +267,32 @@ public class GradeCleanupView extends ViewPart implements IGradeCleanupView
 			}
 		});
 
-		m_SaveButton = new Button(p_Parent, SWT.CENTER);
+		m_BottomComposite = new Composite(p_Parent, SWT.NONE);
+		m_BottomComposite.setLayout(new GridLayout(2, false));
+		m_BottomComposite.setLayoutData(new GridData(SWT.FILL, SWT.FILL, false,
+				false, 1, 1));
+
+		m_LogText = new Text(m_BottomComposite, SWT.BORDER | SWT.READ_ONLY
+				| SWT.WRAP | SWT.V_SCROLL | SWT.MULTI);
+		final GridData gd_m_LogText = new GridData(SWT.FILL, SWT.CENTER, true,
+				false, 1, 1);
+		gd_m_LogText.heightHint = 80;
+		m_LogText.setLayoutData(gd_m_LogText);
+
+		m_SaveButton = new Button(m_BottomComposite, SWT.CENTER);
 		m_SaveButton.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, false,
 				false, 1, 1));
 		m_SaveButton.setText("&Save");
+
+		m_SaveButton.addSelectionListener(new SelectionAdapter()
+		{
+			@Override
+			public void widgetSelected(final SelectionEvent e)
+			{
+				m_PropertyChangeSupport.firePropertyChange(
+						Events.SAVE_CLICKED.toString(), null, null);
+			}
+		});
 
 		m_GradeFileText.addKeyListener(new KeyAdapter()
 		{
@@ -391,16 +426,6 @@ public class GradeCleanupView extends ViewPart implements IGradeCleanupView
 			{
 				m_PropertyChangeSupport.firePropertyChange(
 						Events.LOAD_CLICKED.toString(), null, null);
-			}
-		});
-
-		m_SaveButton.addSelectionListener(new SelectionAdapter()
-		{
-			@Override
-			public void widgetSelected(final SelectionEvent e)
-			{
-				m_PropertyChangeSupport.firePropertyChange(
-						Events.SAVE_CLICKED.toString(), null, null);
 			}
 		});
 	}

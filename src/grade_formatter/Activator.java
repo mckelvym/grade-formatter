@@ -17,9 +17,15 @@ public class Activator extends AbstractUIPlugin
 	public static final String		PLUGIN_ID			= "grade_formatter";						//$NON-NLS-1$
 	private static final String		ICON_CHECKED_PATH	= "icons/16x16-checked.png";
 	private static final String		ICON_UNCHECKED_PATH	= "icons/16x16-unchecked.png";
+	private static final String		ICON_GOOD_PATH		= "icons/15x15-good.png";
+	private static final String		ICON_OK_PATH		= "icons/15x15-ok.png";
+	private static final String		ICON_BAD_PATH		= "icons/15x15-bad.png";
 
 	public static ImageDescriptor	ICON_CHECKED		= getImageDescriptor(ICON_CHECKED_PATH);
 	public static ImageDescriptor	ICON_UNCHECKED		= getImageDescriptor(ICON_UNCHECKED_PATH);
+	public static ImageDescriptor	ICON_GOOD			= getImageDescriptor(ICON_GOOD_PATH);
+	public static ImageDescriptor	ICON_OK				= getImageDescriptor(ICON_OK_PATH);
+	public static ImageDescriptor	ICON_BAD			= getImageDescriptor(ICON_BAD_PATH);
 
 	/**
 	 * Returns the shared instance

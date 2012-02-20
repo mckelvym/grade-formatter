@@ -17,6 +17,8 @@ public interface IGradeCleanupView extends IEventThrower, ICommonView
 		SAVE_CLICKED
 	}
 
+	public abstract void appendLog(String p_Text);
+
 	public abstract String getGradeFilePath();
 
 	public abstract String getRosterFilePath();

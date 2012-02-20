@@ -4,12 +4,14 @@
 package grade_formatter.presenters;
 
 import grade_formatter.constants.IConstants;
+import grade_formatter.models.classes.Confidence;
 import grade_formatter.models.classes.Grade;
 import grade_formatter.models.classes.GradeEntry;
 import grade_formatter.models.classes.Student;
 import grade_formatter.models.interfaces.IGrade;
 import grade_formatter.models.interfaces.IGradeCleanupModel;
 import grade_formatter.models.interfaces.IGradeEntry;
+import grade_formatter.models.interfaces.IPerson;
 import grade_formatter.models.interfaces.IStudent;
 import grade_formatter.views.IGradeCleanupView;
 
@@ -21,6 +23,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Hashtable;
 import java.util.List;
 
 import org.apache.log4j.Logger;
@@ -61,6 +64,20 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 		m_View.addPropertyChangeListener(this);
 	}
 
+	protected String cleanupName(final String p_UncleanName)
+	{
+		return p_UncleanName.replace("-", "").replace(" ", "").replace("'", "");
+	}
+
+	protected void cleanupNames(final List<? extends IPerson> p_People)
+	{
+		for (final IPerson person : p_People)
+		{
+			person.setFirstname(cleanupName(person.getFirstname()));
+			person.setLastname(cleanupName(person.getLastname()));
+		}
+	}
+
 	protected List<IGradeEntry> createGradeEntries(
 			final List<IGrade> p_InputGrades, final List<IStudent> p_InputRoster)
 	{
@@ -71,6 +88,8 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 		Collections.sort(grades);
 		Collections.sort(roster);
 
+		m_View.appendLog(grades.size() + " grades, " + roster.size()
+				+ " students.");
 		/**
 		 * Regular matches
 		 */
@@ -81,32 +100,205 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 				final int index = roster.indexOf(grade);
 				if (index >= 0)
 				{
-					gradeEntries.add(new GradeEntry(roster.get(index), grade
-							.getGrade(), true));
+					final IGradeEntry entry = new GradeEntry(roster.get(index),
+							grade.getGrade(), true);
+					entry.setConfidence(Confidence.GOOD);
+					gradeEntries.add(entry);
 					roster.remove(index);
 					removeGrades.add(grade);
 				}
 			}
 			grades.removeAll(removeGrades);
+			final String message = gradeEntries.size() + " initial matches.";
+			log.info(message);
+			m_View.appendLog(message);
 		}
+
+		/**
+		 * Clean up names and try regular matches again
+		 */
+		if (!grades.isEmpty())
+		{
+			final List<IGradeEntry> addFrontGrades = new ArrayList<IGradeEntry>();
+			final List<IGrade> removeGrades = new ArrayList<IGrade>();
+
+			cleanupNames(grades);
+			cleanupNames(roster);
+			for (final IGrade grade : grades)
+			{
+				final int index = roster.indexOf(grade);
+				if (index >= 0)
+				{
+					final IGradeEntry entry = new GradeEntry(roster.get(index),
+							grade.getGrade(), true);
+					entry.setConfidence(Confidence.GOOD);
+					addFrontGrades.add(entry);
+					roster.remove(index);
+					removeGrades.add(grade);
+				}
+			}
+			grades.removeAll(removeGrades);
+
+			Collections.sort(addFrontGrades);
+			gradeEntries.addAll(0, addFrontGrades);
+
+			final String message = addFrontGrades.size()
+					+ " matches after name cleanup.";
+			log.info(message);
+			m_View.appendLog(message);
+		}
+
+		/**
+		 * Try comparing on a lastname basis
+		 */
+		if (!grades.isEmpty())
+		{
+			final List<IGradeEntry> addFrontGrades = new ArrayList<IGradeEntry>();
+
+			final Hashtable<String, List<IPerson>> matchByLastname = new Hashtable<String, List<IPerson>>();
+
+			final List<IPerson> tmp = new ArrayList<IPerson>();
+			tmp.addAll(grades);
+			tmp.addAll(roster);
+			for (final IPerson entry : tmp)
+			{
+				if (!matchByLastname.containsKey(entry.getLastnameLower()))
+				{
+					matchByLastname.put(entry.getLastnameLower(),
+							new ArrayList<IPerson>());
+				}
+				matchByLastname.get(entry.getLastnameLower()).add(entry);
+			}
+
+			for (final String lastname : matchByLastname.keySet())
+			{
+				IGrade grade = null;
+				IStudent student = null;
+				final int size = matchByLastname.get(lastname).size();
+
+				for (final IPerson entry : matchByLastname.get(lastname))
+				{
+					if (entry instanceof IGrade)
+					{
+						grade = (IGrade) entry;
+					}
+					else if (entry instanceof IStudent)
+					{
+						student = (IStudent) entry;
+					}
+				}
+
+				if (size == 2 && grade != null && student != null)
+				{
+					final IGradeEntry entry = new GradeEntry(student,
+							grade.getGrade(), true);
+					entry.setConfidence(Confidence.OK);
+					addFrontGrades.add(entry);
+					grades.remove(grade);
+					roster.remove(student);
+				}
+
+			}
+
+			Collections.sort(addFrontGrades);
+			gradeEntries.addAll(0, addFrontGrades);
+
+			final String message = addFrontGrades.size()
+					+ " matches after comparing lastnames only.";
+			log.info(message);
+			m_View.appendLog(message);
+
+		}
+
+		// /**
+		// * Try comparing on a lastname=firstname basis
+		// */
+		// if (!grades.isEmpty())
+		// {
+		// final List<IGradeEntry> addFrontGrades = new
+		// ArrayList<IGradeEntry>();
+		//
+		// final Hashtable<String, List<IPerson>> matchByAnyname = new
+		// Hashtable<String, List<IPerson>>();
+		//
+		// List<IPerson> tmp = new ArrayList<IPerson>();
+		// tmp.addAll(grades);
+		// tmp.addAll(roster);
+		// for (final IPerson entry : tmp)
+		// {
+		// if (!matchByAnyname.containsKey(entry.getLastnameLower()))
+		// {
+		// matchByAnyname.put(entry.getLastnameLower(),
+		// new ArrayList<IPerson>());
+		// }
+		// matchByAnyname.get(entry.getLastnameLower()).add(entry);
+		// }
+		//
+		// for (String lastname : matchByAnyname.keySet())
+		// {
+		// IGrade grade = null;
+		// IStudent student = null;
+		// int size = matchByAnyname.get(lastname).size();
+		//
+		// for (IPerson entry : matchByAnyname.get(lastname))
+		// {
+		// if (entry instanceof IGrade)
+		// {
+		// grade = (IGrade) entry;
+		// }
+		// else if (entry instanceof IStudent)
+		// {
+		// student = (IStudent) entry;
+		// }
+		// }
+		//
+		// if (size == 2 && grade != null && student != null)
+		// {
+		// IGradeEntry entry = new GradeEntry(student,
+		// grade.getGrade(), true);
+		// entry.setConfidence(Confidence.OK);
+		// addFrontGrades.add(entry);
+		// grades.remove(grade);
+		// roster.remove(student);
+		// }
+		//
+		// }
+		//
+		// Collections.sort(addFrontGrades);
+		// gradeEntries.addAll(0, addFrontGrades);
+		// log.info(addFrontGrades.size()
+		// + " matches after comparing lastnames only.");
+		// }
 
 		/**
 		 * Unmatched grades, students
 		 */
+		if (!grades.isEmpty())
 		{
 			final List<IGradeEntry> addFrontGrades = new ArrayList<IGradeEntry>();
 			for (final IGrade grade : grades)
 			{
-				addFrontGrades.add(new GradeEntry(grade, true));
+				final IGradeEntry entry = new GradeEntry(grade, true);
+				entry.setConfidence(Confidence.BAD);
+				addFrontGrades.add(entry);
 			}
-			log.info(addFrontGrades.size() + " unmatched grades.");
+
+			String message = addFrontGrades.size() + " unmatched grades.";
+			log.info(message);
+			m_View.appendLog(message);
+
 			for (final IStudent student : roster)
 			{
-				addFrontGrades.add(new GradeEntry(student, "", false));
+				final IGradeEntry entry = new GradeEntry(student, "", false);
+				entry.setConfidence(Confidence.BAD);
+				addFrontGrades.add(entry);
 			}
 			Collections.sort(addFrontGrades);
 			gradeEntries.addAll(0, addFrontGrades);
-			log.info(addFrontGrades.size() + " unmatched total.");
+
+			message = addFrontGrades.size() + " unmatched total.";
+			log.info(message);
+			m_View.appendLog(message);
 		}
 
 		return gradeEntries;
@@ -252,6 +444,7 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 				try
 				{
 					saveCSV(m_Model.getGradeEntries(), filePath);
+					m_View.appendLog("Saved to " + filePath);
 				}
 				catch (final Exception e)
 				{
