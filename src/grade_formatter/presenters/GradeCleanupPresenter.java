@@ -207,68 +207,68 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 					+ " matches after comparing lastnames only.";
 			log.info(message);
 			m_View.appendLog(message);
-
 		}
 
-		// /**
-		// * Try comparing on a lastname=firstname basis
-		// */
-		// if (!grades.isEmpty())
-		// {
-		// final List<IGradeEntry> addFrontGrades = new
-		// ArrayList<IGradeEntry>();
-		//
-		// final Hashtable<String, List<IPerson>> matchByAnyname = new
-		// Hashtable<String, List<IPerson>>();
-		//
-		// List<IPerson> tmp = new ArrayList<IPerson>();
-		// tmp.addAll(grades);
-		// tmp.addAll(roster);
-		// for (final IPerson entry : tmp)
-		// {
-		// if (!matchByAnyname.containsKey(entry.getLastnameLower()))
-		// {
-		// matchByAnyname.put(entry.getLastnameLower(),
-		// new ArrayList<IPerson>());
-		// }
-		// matchByAnyname.get(entry.getLastnameLower()).add(entry);
-		// }
-		//
-		// for (String lastname : matchByAnyname.keySet())
-		// {
-		// IGrade grade = null;
-		// IStudent student = null;
-		// int size = matchByAnyname.get(lastname).size();
-		//
-		// for (IPerson entry : matchByAnyname.get(lastname))
-		// {
-		// if (entry instanceof IGrade)
-		// {
-		// grade = (IGrade) entry;
-		// }
-		// else if (entry instanceof IStudent)
-		// {
-		// student = (IStudent) entry;
-		// }
-		// }
-		//
-		// if (size == 2 && grade != null && student != null)
-		// {
-		// IGradeEntry entry = new GradeEntry(student,
-		// grade.getGrade(), true);
-		// entry.setConfidence(Confidence.OK);
-		// addFrontGrades.add(entry);
-		// grades.remove(grade);
-		// roster.remove(student);
-		// }
-		//
-		// }
-		//
-		// Collections.sort(addFrontGrades);
-		// gradeEntries.addAll(0, addFrontGrades);
-		// log.info(addFrontGrades.size()
-		// + " matches after comparing lastnames only.");
-		// }
+		/**
+		 * Try comparing on a firstname basis
+		 */
+		if (!grades.isEmpty())
+		{
+			final List<IGradeEntry> addFrontGrades = new ArrayList<IGradeEntry>();
+
+			final Hashtable<String, List<IPerson>> matchByFirstname = new Hashtable<String, List<IPerson>>();
+
+			final List<IPerson> tmp = new ArrayList<IPerson>();
+			tmp.addAll(grades);
+			tmp.addAll(roster);
+			for (final IPerson entry : tmp)
+			{
+				if (!matchByFirstname.containsKey(entry.getFirstnameLower()))
+				{
+					matchByFirstname.put(entry.getFirstnameLower(),
+							new ArrayList<IPerson>());
+				}
+				matchByFirstname.get(entry.getFirstnameLower()).add(entry);
+			}
+
+			for (final String firstname : matchByFirstname.keySet())
+			{
+				IGrade grade = null;
+				IStudent student = null;
+				final int size = matchByFirstname.get(firstname).size();
+
+				for (final IPerson entry : matchByFirstname.get(firstname))
+				{
+					if (entry instanceof IGrade)
+					{
+						grade = (IGrade) entry;
+					}
+					else if (entry instanceof IStudent)
+					{
+						student = (IStudent) entry;
+					}
+				}
+
+				if (size == 2 && grade != null && student != null)
+				{
+					final IGradeEntry entry = new GradeEntry(student,
+							grade.getGrade(), true);
+					entry.setConfidence(Confidence.OK);
+					addFrontGrades.add(entry);
+					grades.remove(grade);
+					roster.remove(student);
+				}
+
+			}
+
+			Collections.sort(addFrontGrades);
+			gradeEntries.addAll(0, addFrontGrades);
+
+			final String message = addFrontGrades.size()
+					+ " matches after comparing firstnames only.";
+			log.info(message);
+			m_View.appendLog(message);
+		}
 
 		/**
 		 * Unmatched grades, students
@@ -313,20 +313,19 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 		return new File(p_FilePath).isFile();
 	}
 
-	protected List<Grade> loadGrades(final String p_GradesFile)
+	protected List<IGrade> loadGrades(final String p_GradesFile)
 			throws Exception
 	{
-		final List<Grade> grades = new ArrayList<Grade>();
+		final List<IGrade> grades = new ArrayList<IGrade>();
 		final CSVReader reader = new CSVReader(new FileReader(p_GradesFile));
 
+		final IGrade head = new Grade("last_name", "first_name", "");
 		String[] line;
 		try
 		{
 			int lineNumber = 1;
 			while ((line = reader.readNext()) != null)
 			{
-
-				// TODO
 				if (line.length != 3)
 				{
 					final StringBuilder sb = new StringBuilder();
@@ -340,7 +339,11 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 									+ line.length + ". Line " + lineNumber
 									+ " reads: " + sb.toString());
 				}
-				grades.add(new Grade(line));
+				final IGrade grade = new Grade(line);
+				if (!grade.equals(head))
+				{
+					grades.add(grade);
+				}
 				lineNumber++;
 			}
 		}
@@ -351,13 +354,14 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 		return grades;
 	}
 
-	protected List<Student> loadRoster(final String p_RosterFile)
+	protected List<IStudent> loadRoster(final String p_RosterFile)
 			throws Exception
 	{
-		final List<Student> roster = new ArrayList<Student>();
+		final List<IStudent> roster = new ArrayList<IStudent>();
 		final CSVReader reader = new CSVReader(new FileReader(p_RosterFile));
 
 		String[] line;
+		final IStudent head = new Student("Last Name", "First Name", "Username");
 		try
 		{
 			int lineNumber = 1;
@@ -377,7 +381,11 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 									+ " reads: " + sb.toString());
 				}
 
-				roster.add(new Student(line));
+				final IStudent student = new Student(line);
+				if (!student.equals(head))
+				{
+					roster.add(student);
+				}
 				lineNumber++;
 			}
 		}
