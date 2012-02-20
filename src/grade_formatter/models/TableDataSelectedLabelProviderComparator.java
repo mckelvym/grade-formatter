@@ -32,18 +32,6 @@ public class TableDataSelectedLabelProviderComparator extends
 
 	/*
 	 * (non-Javadoc)
-	 * @see org.eclipse.jface.viewers.ColumnLabelProvider#getBackground(java.
-	 * lang.Object)
-	 */
-	@Override
-	public Color getBackground(final Object p_Element)
-	{
-		// TODO Auto-generated method stub
-		return super.getBackground(p_Element);
-	}
-
-	/*
-	 * (non-Javadoc)
 	 * @see org.eclipse.jface.viewers.ColumnLabelProvider#getImage(java.lang.
 	 * Object)
 	 */

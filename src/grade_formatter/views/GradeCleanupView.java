@@ -10,7 +10,7 @@ import grade_formatter.models.TableDataLastnameLabelProviderComparator;
 import grade_formatter.models.TableDataSelectedLabelProviderComparator;
 import grade_formatter.models.TableDataUsernameLabelProviderComparator;
 import grade_formatter.models.TableDataViewerComparator;
-import grade_formatter.presenters.GradeCleanupPresenterModel;
+import grade_formatter.presenters.GradeCleanupPresenter;
 import grade_formatter.presenters.TableDataFirstnameEditor;
 import grade_formatter.presenters.TableDataGradeEditor;
 import grade_formatter.presenters.TableDataLastnameEditor;
@@ -75,7 +75,7 @@ public class GradeCleanupView extends ViewPart implements ICommonView,
 	public GradeCleanupView()
 	{
 		m_PropertyChangeSupport = new PropertyChangeSupport(this);
-		new GradeCleanupPresenterModel(this);
+		new GradeCleanupPresenter(this);
 	}
 
 	@Override

@@ -30,7 +30,7 @@ import au.com.bytecode.opencsv.CSVWriter;
  * @author mark
  * 
  */
-public class GradeCleanupPresenterModel implements PropertyChangeListener
+public class GradeCleanupPresenter implements PropertyChangeListener
 {
 	public class GradeCleanupModel
 	{
@@ -40,7 +40,7 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 
 	}
 
-	private static final Logger	log	= Logger.getLogger(GradeCleanupPresenterModel.class);
+	private static final Logger	log	= Logger.getLogger(GradeCleanupPresenter.class);
 	protected GradeCleanupView	m_View;
 	protected PersonCollection	m_Users;
 
@@ -49,7 +49,7 @@ public class GradeCleanupPresenterModel implements PropertyChangeListener
 	/**
 	 * 
 	 */
-	public GradeCleanupPresenterModel(final GradeCleanupView p_View)
+	public GradeCleanupPresenter(final GradeCleanupView p_View)
 	{
 		m_View = p_View;
 		m_Data = new ArrayList<TableData>();
