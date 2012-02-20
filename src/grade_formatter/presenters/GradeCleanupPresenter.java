@@ -6,7 +6,6 @@ package grade_formatter.presenters;
 import grade_formatter.constants.IConstants;
 import grade_formatter.models.classes.Grade;
 import grade_formatter.models.classes.GradeEntry;
-import grade_formatter.models.classes.PersonCollection;
 import grade_formatter.models.classes.Student;
 import grade_formatter.models.interfaces.IGrade;
 import grade_formatter.models.interfaces.IGradeCleanupModel;
@@ -39,8 +38,6 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 	private static final Logger		log	= Logger.getLogger(GradeCleanupPresenter.class);
 	protected IGradeCleanupView		m_View;
 	protected IGradeCleanupModel	m_Model;
-	protected PersonCollection		m_Roster;
-	protected List<GradeEntry>		m_Data;
 
 	/**
 	 * 
@@ -50,8 +47,6 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 			final IGradeCleanupView p_View)
 	{
 		m_View = p_View;
-		m_Data = new ArrayList<GradeEntry>();
-		m_Roster = new PersonCollection();
 
 		try
 		{
@@ -66,14 +61,13 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 		m_View.addPropertyChangeListener(this);
 	}
 
-	protected void createGradeEntries()
+	protected List<IGradeEntry> createGradeEntries(
+			final List<IGrade> p_InputGrades, final List<IStudent> p_InputRoster)
 	{
-		final List<IGrade> grades = new ArrayList<IGrade>(m_Model.getGrades());
-		final List<IStudent> roster = new ArrayList<IStudent>(
-				m_Model.getRoster());
-		final List<IGradeEntry> gradeEntries = m_Model.getGradeEntries();
+		final List<IGrade> grades = new ArrayList<IGrade>(p_InputGrades);
+		final List<IStudent> roster = new ArrayList<IStudent>(p_InputRoster);
+		final List<IGradeEntry> gradeEntries = new ArrayList<IGradeEntry>();
 
-		gradeEntries.clear();
 		Collections.sort(grades);
 		Collections.sort(roster);
 
@@ -115,8 +109,7 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 			log.info(addFrontGrades.size() + " unmatched total.");
 		}
 
-		m_Model.setGradeEntries(gradeEntries);
-		m_Model.setSearchEnabled(true);
+		return gradeEntries;
 	}
 
 	protected Boolean isValidFile(final String p_FilePath)
@@ -126,38 +119,6 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 			return false;
 		}
 		return new File(p_FilePath).isFile();
-	}
-
-	protected void loadData()
-	{
-		final List<IStudent> roster = new ArrayList<IStudent>();
-		final List<IGrade> grades = new ArrayList<IGrade>();
-		try
-		{
-			roster.addAll(loadRoster(m_Model.getRosterFilePath()));
-		}
-		catch (final Exception e)
-		{
-			log.error("Unable to open roster file.", e);
-			m_View.showErrorDialog("Unable to open roster file: "
-					+ e.getMessage());
-			return;
-		}
-
-		try
-		{
-			grades.addAll(loadGrades(m_Model.getGradesFilePath()));
-		}
-		catch (final Exception e)
-		{
-			log.error("Unable to load grades file.", e);
-			m_View.showErrorDialog("Unable to load grades file: "
-					+ e.getMessage());
-			return;
-		}
-
-		m_Model.setRoster(roster);
-		m_Model.setGrades(grades);
 	}
 
 	protected List<Grade> loadGrades(final String p_GradesFile)
@@ -249,7 +210,7 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 			if (filePath != null)
 			{
 				m_Model.setRosterFilePath(filePath);
-				tryLoadData(false);
+				tryLoadData(m_Model, m_View, false);
 			}
 
 		}
@@ -257,7 +218,7 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 				.equals(name))
 		{
 			m_Model.setRosterFilePath(m_View.getRosterFilePath());
-			tryLoadData(false);
+			tryLoadData(m_Model, m_View, false);
 		}
 		else if (IGradeCleanupView.Events.INPUT_GRADE_FILE_CLICKED.toString()
 				.equals(name))
@@ -268,18 +229,18 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 			if (filePath != null)
 			{
 				m_Model.setGradesFilePath(filePath);
-				tryLoadData(false);
+				tryLoadData(m_Model, m_View, false);
 			}
 		}
 		else if (IGradeCleanupView.Events.INPUT_GRADE_FILE_EDITED.toString()
 				.equals(name))
 		{
 			m_Model.setGradesFilePath(m_View.getGradeFilePath());
-			tryLoadData(false);
+			tryLoadData(m_Model, m_View, false);
 		}
 		else if (IGradeCleanupView.Events.LOAD_CLICKED.toString().equals(name))
 		{
-			tryLoadData(true);
+			tryLoadData(m_Model, m_View, true);
 		}
 		else if (IGradeCleanupView.Events.SAVE_CLICKED.toString().equals(name))
 		{
@@ -290,7 +251,7 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 			{
 				try
 				{
-					saveCSV(m_Data, filePath);
+					saveCSV(m_Model.getGradeEntries(), filePath);
 				}
 				catch (final Exception e)
 				{
@@ -301,7 +262,7 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 		}
 	}
 
-	protected void saveCSV(final List<GradeEntry> p_OutputData,
+	protected void saveCSV(final List<IGradeEntry> p_OutputData,
 			final String p_Path) throws IOException
 	{
 		new File(p_Path).getParentFile().getAbsoluteFile().mkdir();
@@ -319,43 +280,84 @@ public class GradeCleanupPresenter implements PropertyChangeListener
 		writer.close();
 	}
 
-	protected void tryLoadData(final Boolean p_NotifyOfErrors)
+	protected void tryLoadData(final IGradeCleanupModel p_GradeCleanupModel,
+			final IGradeCleanupView p_GradeCleanupView,
+			final Boolean p_NotifyOfErrors)
 	{
 		try
 		{
-			m_Model.setSearchEnabled(false);
-			if (!isValidFile(m_Model.getGradesFilePath()))
+			p_GradeCleanupModel.setSearchEnabled(false);
+			if (!isValidFile(p_GradeCleanupModel.getGradesFilePath()))
 			{
 				if (p_NotifyOfErrors)
 				{
-					m_View.showErrorDialog("Grade file required.");
+					p_GradeCleanupView.showErrorDialog("Grade file required.");
 				}
 				return;
 			}
-			if (!isValidFile(m_Model.getRosterFilePath()))
+			if (!isValidFile(p_GradeCleanupModel.getRosterFilePath()))
 			{
 				if (p_NotifyOfErrors)
 				{
-					m_View.showErrorDialog("Roster file required.");
+					p_GradeCleanupView.showErrorDialog("Roster file required.");
 				}
 				return;
 			}
 
-			loadData();
-			createGradeEntries();
+			final List<IStudent> roster = new ArrayList<IStudent>();
+			final List<IGrade> grades = new ArrayList<IGrade>();
+
+			try
+			{
+				grades.addAll(loadGrades(p_GradeCleanupModel
+						.getGradesFilePath()));
+			}
+			catch (final Exception e)
+			{
+				log.error("Unable to load grades file.", e);
+				if (p_NotifyOfErrors)
+				{
+					p_GradeCleanupView
+							.showErrorDialog("Unable to load grades file: "
+									+ e.getMessage());
+				}
+				return;
+			}
+
+			try
+			{
+				roster.addAll(loadRoster(p_GradeCleanupModel
+						.getRosterFilePath()));
+			}
+			catch (final Exception e)
+			{
+				log.error("Unable to open roster file.", e);
+				if (p_NotifyOfErrors)
+				{
+					p_GradeCleanupView
+							.showErrorDialog("Unable to open roster file: "
+									+ e.getMessage());
+				}
+				return;
+			}
+
+			final List<IGradeEntry> entries = createGradeEntries(grades, roster);
+			p_GradeCleanupModel.setGradeEntries(entries);
+			p_GradeCleanupModel.setSearchEnabled(!entries.isEmpty());
 		}
 		finally
 		{
-			updateView();
+			updateView(p_GradeCleanupModel, p_GradeCleanupView);
 		}
 	}
 
-	public void updateView()
+	public void updateView(final IGradeCleanupModel p_Model,
+			final IGradeCleanupView p_View)
 	{
-		m_View.setRosterFilePath(m_Model.getRosterFilePath());
-		m_View.setGradeFilePath(m_Model.getGradesFilePath());
-		m_View.setSearchEnabled(m_Model.getSearchEnabled());
-		m_View.setInput(m_Model.getGradeEntries());
+		p_View.setRosterFilePath(p_Model.getRosterFilePath());
+		p_View.setGradeFilePath(p_Model.getGradesFilePath());
+		p_View.setSearchEnabled(p_Model.getSearchEnabled());
+		p_View.setInput(p_Model.getGradeEntries());
 	}
 
 }

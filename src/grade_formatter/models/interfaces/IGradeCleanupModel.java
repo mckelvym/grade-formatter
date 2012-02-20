@@ -9,8 +9,6 @@ public interface IGradeCleanupModel extends IEventThrower
 
 	public abstract List<IGradeEntry> getGradeEntries();
 
-	public abstract List<IGrade> getGrades();
-
 	/**
 	 * @return the gradesFilePath
 	 */
@@ -20,8 +18,6 @@ public interface IGradeCleanupModel extends IEventThrower
 	 * @return the outputFilePath
 	 */
 	public abstract String getOutputFilePath();
-
-	public abstract List<IStudent> getRoster();
 
 	/**
 	 * @return the rosterFilePath
@@ -35,8 +31,6 @@ public interface IGradeCleanupModel extends IEventThrower
 
 	public abstract void setGradeEntries(List<IGradeEntry> p_GradeEntries);
 
-	public abstract void setGrades(List<IGrade> p_Grades);
-
 	/**
 	 * @param gradesFilePath
 	 *            the gradesFilePath to set
@@ -48,8 +42,6 @@ public interface IGradeCleanupModel extends IEventThrower
 	 *            the outputFilePath to set
 	 */
 	public abstract void setOutputFilePath(final String outputFilePath);
-
-	public abstract void setRoster(List<IStudent> p_People);
 
 	/**
 	 * @param rosterFilePath

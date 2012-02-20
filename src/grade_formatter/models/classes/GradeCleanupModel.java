@@ -1,9 +1,7 @@
 package grade_formatter.models.classes;
 
-import grade_formatter.models.interfaces.IGrade;
 import grade_formatter.models.interfaces.IGradeCleanupModel;
 import grade_formatter.models.interfaces.IGradeEntry;
-import grade_formatter.models.interfaces.IStudent;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
@@ -17,8 +15,6 @@ public class GradeCleanupModel implements IGradeCleanupModel
 	protected String						m_GradesFilePath;
 	protected String						m_OutputFilePath;
 	protected Boolean						m_SearchEnabled;
-	protected List<IGrade>					m_Grades;
-	protected List<IStudent>				m_Roster;
 	protected List<IGradeEntry>				m_GradeEntries;
 
 	public GradeCleanupModel()
@@ -28,8 +24,6 @@ public class GradeCleanupModel implements IGradeCleanupModel
 		m_GradesFilePath = "";
 		m_OutputFilePath = "";
 		m_SearchEnabled = false;
-		m_Grades = new ArrayList<IGrade>();
-		m_Roster = new ArrayList<IStudent>();
 		m_GradeEntries = new ArrayList<IGradeEntry>();
 	}
 
@@ -43,15 +37,6 @@ public class GradeCleanupModel implements IGradeCleanupModel
 	public List<IGradeEntry> getGradeEntries()
 	{
 		return m_GradeEntries;
-	}
-
-	/**
-	 * @return the grades
-	 */
-	@Override
-	public List<IGrade> getGrades()
-	{
-		return m_Grades;
 	}
 
 	/*
@@ -74,15 +59,6 @@ public class GradeCleanupModel implements IGradeCleanupModel
 	public String getOutputFilePath()
 	{
 		return m_OutputFilePath;
-	}
-
-	/**
-	 * @return the people
-	 */
-	@Override
-	public List<IStudent> getRoster()
-	{
-		return m_Roster;
 	}
 
 	/*
@@ -114,8 +90,6 @@ public class GradeCleanupModel implements IGradeCleanupModel
 	 */
 	public void reset()
 	{
-		m_Grades.clear();
-		m_Roster.clear();
 		m_GradeEntries.clear();
 		m_SearchEnabled = false;
 	}
@@ -124,17 +98,6 @@ public class GradeCleanupModel implements IGradeCleanupModel
 	public void setGradeEntries(final List<IGradeEntry> p_GradeEntries)
 	{
 		m_GradeEntries = p_GradeEntries;
-	}
-
-	/**
-	 * @param p_Grades
-	 *            the grades to set
-	 */
-	@Override
-	public void setGrades(final List<IGrade> p_Grades)
-	{
-		m_Grades = p_Grades;
-		m_GradeEntries.clear();
 	}
 
 	/*
@@ -160,17 +123,6 @@ public class GradeCleanupModel implements IGradeCleanupModel
 	public void setOutputFilePath(final String p_OutputFilePath)
 	{
 		m_OutputFilePath = p_OutputFilePath;
-	}
-
-	/**
-	 * @param p_Roster
-	 *            the people to set
-	 */
-	@Override
-	public void setRoster(final List<IStudent> p_Roster)
-	{
-		m_Roster = p_Roster;
-		m_GradeEntries.clear();
 	}
 
 	/*
