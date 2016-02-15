@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package grade_formatter.presenters;
 
@@ -29,21 +29,21 @@ import java.util.List;
 import org.apache.log4j.Logger;
 import org.eclipse.swt.SWT;
 
-import au.com.bytecode.opencsv.CSVReader;
-import au.com.bytecode.opencsv.CSVWriter;
+import com.opencsv.CSVReader;
+import com.opencsv.CSVWriter;
 
 /**
  * @author mark
- * 
+ *
  */
 public class GradeCleanupPresenter implements PropertyChangeListener
 {
 	private static final Logger		log	= Logger.getLogger(GradeCleanupPresenter.class);
-	protected IGradeCleanupView		m_View;
 	protected IGradeCleanupModel	m_Model;
+	protected IGradeCleanupView		m_View;
 
 	/**
-	 * 
+	 *
 	 */
 	public GradeCleanupPresenter(
 			final Class<? extends IGradeCleanupModel> p_ModelClass,
